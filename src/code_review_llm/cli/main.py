@@ -3,13 +3,17 @@ from __future__ import annotations
 import json
 import os
 from datetime import UTC, datetime, timedelta
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 import typer
 
 from code_review_llm.db import ReviewStore, init_schema, open_connection
 from code_review_llm.domain import (
+    ArtifactType,
     ContextPolicy,
     ExecutionMode,
     ReviewPolicy,
@@ -19,8 +23,20 @@ from code_review_llm.domain import (
 from code_review_llm.ingest import InputRejectedError, ingest_local_repo
 from code_review_llm.llm import GeminiProvider, LLMProvider, OpenAICompatProvider, ReplayProvider
 from code_review_llm.pipeline import OrchestratorConfig, ReviewOrchestrator, save_review_run
+from code_review_llm.reporters import (
+    render_json_report,
+    render_markdown_report,
+    render_sarif_report,
+    write_report_file,
+)
 
 app = typer.Typer(name="code-review-llm", help="Hybrid static + LLM Python PR code reviewer.")
+
+
+class ReportFormat(StrEnum):
+    JSON = "json"
+    MD = "md"
+    SARIF = "sarif"
 
 
 def _build_provider(provider_name: str) -> LLMProvider | None:
@@ -53,7 +69,11 @@ def _build_provider(provider_name: str) -> LLMProvider | None:
 
 
 def _delete_local_artifact(storage_uri: str) -> bool:
-    raw = storage_uri[7:] if storage_uri.startswith("file://") else storage_uri
+    if storage_uri.startswith("file://"):
+        parsed = urlparse(storage_uri)
+        raw = url2pathname(parsed.path)
+    else:
+        raw = storage_uri
     target = Path(raw)
     if not target.exists():
         return True
@@ -97,7 +117,10 @@ def review_cmd(
     max_llm_calls: Annotated[int, typer.Option("--max-llm-calls", min=0)] = 6,
     timeout: Annotated[int, typer.Option("--timeout", min=1)] = 300,
     db: Annotated[str, typer.Option("--db", help="SQLite database path")] = "code_review_llm.db",
-    output: Annotated[str | None, typer.Option("--output", help="Write JSON report file")] = None,
+    report_format: Annotated[ReportFormat, typer.Option("--format", help="Output report format")] = (
+        ReportFormat.JSON
+    ),
+    output: Annotated[str | None, typer.Option("--output", help="Write report file")] = None,
     json_out: Annotated[bool, typer.Option("--json-out", help="Print JSON report to stdout")] = False,
 ) -> None:
     policy = ReviewPolicy(
@@ -134,23 +157,39 @@ def review_cmd(
     )
     report = orchestrator.run(ingest, request)
 
+    if report_format == ReportFormat.MD:
+        rendered_out = render_markdown_report(report)
+        artifact_type = ArtifactType.REPORT_MD
+    elif report_format == ReportFormat.SARIF:
+        rendered_out = render_sarif_report(report)
+        artifact_type = ArtifactType.REPORT_SARIF
+    else:
+        rendered_out = render_json_report(report)
+        artifact_type = ArtifactType.REPORT_JSON
+
     if db and db.lower() != "none":
         conn = open_connection(db)
         try:
             init_schema(conn)
             store = ReviewStore(conn)
             report = save_review_run(store, request, report)
+            if report_format == ReportFormat.JSON:
+                rendered_out = render_json_report(report)
+            if output:
+                write_report_file(
+                    rendered_out,
+                    Path(output),
+                    artifact_type=artifact_type,
+                    store=store,
+                    run_id=report.run_id,
+                )
         finally:
             conn.close()
-
-    serialized = report.model_dump_json(indent=2)
-    if output:
-        out_path = Path(output)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(serialized, encoding="utf-8")
+    elif output:
+        write_report_file(rendered_out, Path(output), artifact_type=artifact_type)
 
     if json_out:
-        typer.echo(serialized)
+        typer.echo(render_json_report(report))
     else:
         typer.echo(
             f"Run #{report.run_id or '-'} [{report.execution_mode.value}] "
