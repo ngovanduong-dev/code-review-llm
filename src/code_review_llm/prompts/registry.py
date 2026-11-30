@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,11 +13,15 @@ from code_review_llm.domain import FindingCandidate
 
 PROMPTS_DIR = Path(__file__).resolve().parents[3] / "configs" / "prompts"
 
+_CLOSE_UNTRUSTED_RE = re.compile(r"</untrusted_[a-z0-9_]+\s*>", re.IGNORECASE)
+_OPEN_UNTRUSTED_RE = re.compile(r"<untrusted_[a-z0-9_]+\s*>", re.IGNORECASE)
+_DELIMITER_TAG_RE = re.compile(r"<(/?(?:static_signals|candidates)\b[^>]*)>", re.IGNORECASE)
+
 
 def _sanitize_fence(text: str) -> str:
-    return text.replace("</untrusted_diff_and_ast>", "</untrusted-block>").replace(
-        "</untrusted_context>", "</untrusted-block>"
-    )
+    cleaned = _CLOSE_UNTRUSTED_RE.sub("</untrusted-block>", text)
+    cleaned = _OPEN_UNTRUSTED_RE.sub("<untrusted-block>", cleaned)
+    return _DELIMITER_TAG_RE.sub(r"&lt;\1&gt;", cleaned)
 
 
 @dataclass(frozen=True)
@@ -96,9 +101,9 @@ def render_verify_prompt(
             "end_line": c.end_line,
             "source_type": c.source_type.value,
             "rule_code": c.rule_code,
-            "title": c.title,
-            "raw_message": c.raw_message,
-            "code_evidence": c.code_evidence,
+            "title": _sanitize_fence(c.title),
+            "raw_message": _sanitize_fence(c.raw_message),
+            "code_evidence": _sanitize_fence(c.code_evidence),
         }
         for idx, c in candidates
     ]
