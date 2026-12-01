@@ -20,10 +20,11 @@ from code_review_llm.domain import (
     ReviewRequest,
     RunStatus,
 )
-from code_review_llm.ingest import InputRejectedError, ingest_local_repo
+from code_review_llm.ingest import GitHubClient, InputRejectedError, ingest_github_pr, ingest_local_repo
 from code_review_llm.llm import GeminiProvider, LLMProvider, OpenAICompatProvider, ReplayProvider
 from code_review_llm.pipeline import OrchestratorConfig, ReviewOrchestrator, save_review_run
 from code_review_llm.reporters import (
+    GitHubPublisher,
     render_json_report,
     render_markdown_report,
     render_sarif_report,
@@ -263,3 +264,125 @@ def purge_cmd(
     finally:
         conn.close()
     typer.echo(json.dumps(counts, indent=2))
+
+
+@app.command("review-pr")
+def review_pr_cmd(
+    repo_full_name: Annotated[str, typer.Argument(help="GitHub owner/repo")],
+    pr_number: Annotated[int, typer.Argument(help="Pull request number", min=1)],
+    mode: Annotated[ExecutionMode, typer.Option("--mode", help="Execution mode")] = ExecutionMode.D_HYBRID,
+    context_policy: Annotated[
+        ContextPolicy, typer.Option("--context-policy", help="Context policy")
+    ] = ContextPolicy.DIFF_AST_INTENT,
+    provider: Annotated[str, typer.Option("--provider", help="LLM provider name")] = "replay",
+    model: Annotated[str | None, typer.Option("--model", help="Model ID")] = None,
+    allow_external_llm: Annotated[
+        bool, typer.Option("--allow-external-llm", help="Allow outbound API calls")
+    ] = False,
+    no_verify: Annotated[bool, typer.Option("--no-verify", help="Disable verification filter")] = False,
+    allow_fork_prs: Annotated[
+        bool, typer.Option("--allow-fork-prs", help="Allow reviewing fork PRs")
+    ] = False,
+    publish: Annotated[bool, typer.Option("--publish", help="Publish review comments to GitHub")] = False,
+    max_files: Annotated[int, typer.Option("--max-files", min=1)] = 10,
+    max_diff_lines: Annotated[int, typer.Option("--max-diff-lines", min=1)] = 800,
+    max_input_tokens: Annotated[int, typer.Option("--max-input-tokens", min=0)] = 12000,
+    max_llm_calls: Annotated[int, typer.Option("--max-llm-calls", min=0)] = 6,
+    timeout: Annotated[int, typer.Option("--timeout", min=1)] = 300,
+    db: Annotated[str, typer.Option("--db", help="SQLite database path")] = "code_review_llm.db",
+    report_format: Annotated[ReportFormat, typer.Option("--format", help="Output report format")] = (
+        ReportFormat.JSON
+    ),
+    output: Annotated[str | None, typer.Option("--output", help="Write report file")] = None,
+    json_out: Annotated[bool, typer.Option("--json-out", help="Print JSON report to stdout")] = False,
+) -> None:
+    policy = ReviewPolicy(
+        max_files_limit=max_files,
+        max_diff_lines=max_diff_lines,
+        max_input_tokens=max_input_tokens,
+        max_llm_calls=max_llm_calls,
+        timeout_seconds=timeout,
+        allow_external_llm=allow_external_llm,
+        auto_publish_pr=publish,
+    )
+    gh_client = GitHubClient()
+    try:
+        ingest, meta = ingest_github_pr(
+            repo_full_name,
+            pr_number,
+            client=gh_client,
+            policy=policy,
+            allow_fork_prs=allow_fork_prs,
+        )
+    except InputRejectedError as exc:
+        typer.echo(f"Input rejected: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+
+    llm_provider = None if mode == ExecutionMode.A_STATIC else _build_provider(provider)
+    orchestrator = ReviewOrchestrator(
+        provider=llm_provider,
+        config=OrchestratorConfig(enable_verification=not no_verify),
+    )
+    request = ReviewRequest(
+        repo_full_name=ingest.snapshot.repo_full_name,
+        execution_mode=mode,
+        context_policy=context_policy,
+        policy=policy,
+        llm_model_name=model,
+    )
+    report = orchestrator.run(ingest, request)
+
+    if report_format == ReportFormat.MD:
+        rendered_out = render_markdown_report(report)
+        artifact_type = ArtifactType.REPORT_MD
+    elif report_format == ReportFormat.SARIF:
+        rendered_out = render_sarif_report(report)
+        artifact_type = ArtifactType.REPORT_SARIF
+    else:
+        rendered_out = render_json_report(report)
+        artifact_type = ArtifactType.REPORT_JSON
+
+    publisher = GitHubPublisher()
+    if db and db.lower() != "none":
+        conn = open_connection(db)
+        try:
+            init_schema(conn)
+            store = ReviewStore(conn)
+            report = save_review_run(
+                store,
+                request,
+                report,
+                pr_source_branch=meta.source_branch,
+                pr_target_branch=meta.target_branch,
+                pr_status=meta.pr_status,
+            )
+            if report_format == ReportFormat.JSON:
+                rendered_out = render_json_report(report)
+            if output:
+                write_report_file(
+                    rendered_out,
+                    Path(output),
+                    artifact_type=artifact_type,
+                    store=store,
+                    run_id=report.run_id,
+                )
+            if publish:
+                publisher.publish_report(report, gh_client, store=store, auto_publish_pr=True)
+        finally:
+            conn.close()
+    else:
+        if output:
+            write_report_file(rendered_out, Path(output), artifact_type=artifact_type)
+        if publish:
+            publisher.publish_report(report, gh_client, auto_publish_pr=True)
+
+    if json_out:
+        typer.echo(render_json_report(report))
+    else:
+        typer.echo(
+            f"PR {repo_full_name}#{pr_number} Run #{report.run_id or '-'} [{report.execution_mode.value}] "
+            f"status={report.run_status.value} findings={len(report.findings)}"
+        )
+
+    if report.run_status == RunStatus.FAILED:
+        raise typer.Exit(code=1)

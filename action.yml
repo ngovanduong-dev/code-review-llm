@@ -1,0 +1,97 @@
+name: "code-review-llm Python PR Review"
+description: "Run hybrid static, AST, and LLM review on a GitHub pull request."
+
+inputs:
+  repo:
+    description: "GitHub owner/repo slug"
+    required: true
+  pr-number:
+    description: "Pull request number"
+    required: true
+  mode:
+    description: "Execution mode (A_STATIC, B_LLM, C_CONCAT, D_HYBRID)"
+    required: false
+    default: "D_HYBRID"
+  context-policy:
+    description: "Context packaging policy"
+    required: false
+    default: "DIFF_AST_INTENT"
+  provider:
+    description: "LLM provider name"
+    required: false
+    default: "replay"
+  model:
+    description: "Optional model identifier"
+    required: false
+    default: ""
+  allow-external-llm:
+    description: "Enable outbound API calls"
+    required: false
+    default: "false"
+  publish:
+    description: "Publish PR summary and inline comments"
+    required: false
+    default: "false"
+  format:
+    description: "Output report format (json, md, sarif)"
+    required: false
+    default: "sarif"
+  output:
+    description: "Output report file path"
+    required: false
+    default: "code-review-llm-report.sarif"
+
+outputs:
+  report-file:
+    description: "Generated report path"
+    value: ${{ steps.run-code-review.outputs.report_file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v5
+      with:
+        enable-cache: true
+
+    - name: Install code-review-llm environment
+      shell: bash
+      env:
+        CRL_ACTION_PATH: ${{ github.action_path }}
+      run: uv sync --locked --project "$CRL_ACTION_PATH"
+
+    - name: Run code-review-llm PR review
+      id: run-code-review
+      shell: bash
+      env:
+        CRL_ACTION_PATH: ${{ github.action_path }}
+        CRL_REPO: ${{ inputs.repo }}
+        CRL_PR: ${{ inputs.pr-number }}
+        CRL_MODE: ${{ inputs.mode }}
+        CRL_CTX: ${{ inputs.context-policy }}
+        CRL_PROVIDER: ${{ inputs.provider }}
+        CRL_MODEL: ${{ inputs.model }}
+        CRL_ALLOW_EXT: ${{ inputs.allow-external-llm }}
+        CRL_PUBLISH: ${{ inputs.publish }}
+        CRL_FORMAT: ${{ inputs.format }}
+        CRL_OUTPUT: ${{ inputs.output }}
+      run: |
+        args=(
+          review-pr "$CRL_REPO" "$CRL_PR"
+          --mode "$CRL_MODE"
+          --context-policy "$CRL_CTX"
+          --provider "$CRL_PROVIDER"
+          --format "$CRL_FORMAT"
+          --output "$CRL_OUTPUT"
+        )
+        if [ -n "$CRL_MODEL" ]; then
+          args+=(--model "$CRL_MODEL")
+        fi
+        if [ "$CRL_ALLOW_EXT" = "true" ]; then
+          args+=(--allow-external-llm)
+        fi
+        if [ "$CRL_PUBLISH" = "true" ]; then
+          args+=(--publish)
+        fi
+        uv run --project "$CRL_ACTION_PATH" code-review-llm "${args[@]}"
+        echo "report_file=$CRL_OUTPUT" >> "$GITHUB_OUTPUT"
