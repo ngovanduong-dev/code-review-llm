@@ -1,3 +1,4 @@
+from code_review_llm.reporters.github_publisher import GitHubPublisher, PublishResult
 from code_review_llm.reporters.json_reporter import (
     render_json_report,
     sort_findings,
@@ -13,6 +14,8 @@ from code_review_llm.reporters.redactor import redact_report, redact_text
 from code_review_llm.reporters.sarif_reporter import build_sarif_dict, render_sarif_report
 
 __all__ = [
+    "GitHubPublisher",
+    "PublishResult",
     "build_sarif_dict",
     "escape_markdown_text",
     "redact_report",

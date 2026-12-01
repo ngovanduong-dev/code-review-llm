@@ -1,0 +1,41 @@
+name: Review Demo
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  code-review-sarif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Generate SARIF report
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          uv run code-review-llm review . \
+            --base "origin/${BASE_REF}" \
+            --head HEAD \
+            --mode A_STATIC \
+            --max-files 50 \
+            --max-diff-lines 5000 \
+            --format sarif \
+            --output code-review-llm.sarif \
+            --db none
+      - name: Upload SARIF report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-review-sarif
+          path: code-review-llm.sarif
+          retention-days: 7
