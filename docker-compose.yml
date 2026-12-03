@@ -1,0 +1,10 @@
+services:
+  code-review-llm:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      CODE_REVIEW_LLM_WEBHOOK_SECRET: ${CODE_REVIEW_LLM_WEBHOOK_SECRET:-}
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

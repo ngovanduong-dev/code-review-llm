@@ -1,0 +1,418 @@
+{% extends "base.html" %}
+{% set active_nav = "runs" %}
+{% block title %}Run #{{ run_id }} · Code Review LLM{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/">Review Runs</a>
+  <span aria-hidden="true">/</span>
+  <span class="num">Run #{{ run_id }}</span>
+</nav>
+
+{% if not run %}
+<section class="panel empty-state">
+  <h1>Run #{{ run_id }} not found</h1>
+  <p>The requested review run does not exist or has been purged under NFR-11 retention rules.</p>
+  <a class="btn btn-primary" href="/">Back to Runs</a>
+</section>
+{% else %}
+<section class="page-head">
+  <div class="head-main">
+    <div class="title-row">
+      <h1 class="num">Run #{{ run.run_id }}</h1>
+      {% if run.run_status == "COMPLETED" %}
+      <span class="badge badge-success">{{ run.run_status }}</span>
+      {% elif run.run_status == "FAILED" %}
+      <span class="badge badge-danger">{{ run.run_status }}</span>
+      {% elif run.run_status == "PARTIAL" %}
+      <span class="badge badge-warn">{{ run.run_status }}</span>
+      {% else %}
+      <span class="badge badge-neutral">{{ run.run_status }}</span>
+      {% endif %}
+      {% if run.is_stale %}
+      <span class="badge badge-warn">STALE HEAD</span>
+      {% endif %}
+    </div>
+    <p class="subtitle">
+      <span class="mono">{{ run.repo_full_name }}</span>
+      {% if run.pr_number %}· PR #{{ run.pr_number }}{% endif %}
+      {% if run.pr_title %}· {{ run.pr_title }}{% endif %}
+    </p>
+  </div>
+</section>
+
+{% if run.is_stale %}
+<div class="alert alert-warn" role="status">
+  <strong>Stale review snapshot:</strong>
+  Analyzed head <code class="mono">{{ run.head_commit_sha[:10] }}</code> differs from current PR head
+  <code class="mono">{{ run.current_head_sha[:10] }}</code>. Inline auto-publication is suppressed.
+</div>
+{% endif %}
+
+{% if run.termination_reason %}
+<div class="alert alert-danger" role="status">
+  <strong>Termination note:</strong> {{ run.termination_reason }}
+</div>
+{% endif %}
+
+<section class="kpi-strip" aria-label="Execution telemetry">
+  <div class="kpi-cell">
+    <span class="kpi-label">Execution Mode</span>
+    <span class="kpi-value-sm mono">{{ run.execution_mode }}</span>
+    <span class="meta-sub">{{ run.context_policy }}</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">Coverage</span>
+    <span class="kpi-value-sm">{{ "Full" if run.is_full_coverage else "Partial" }}</span>
+    <span class="meta-sub num">{{ run.total_files }} {{ "file" if run.total_files == 1 else "files" }} · +{{ run.total_additions }}/-{{ run.total_deletions }}</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">LLM Calls &amp; Latency</span>
+    <span class="kpi-value num">{{ telemetry.calls }}</span>
+    <span class="meta-sub num">{{ telemetry.latency_ms }} ms total</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">Tokens (In / Out)</span>
+    <span class="kpi-value-sm num">{{ telemetry.input_tokens }} / {{ telemetry.output_tokens }}</span>
+    <span class="meta-sub num">Findings: {{ run.findings|length }}</span>
+  </div>
+</section>
+
+<div class="two-col">
+  <section class="panel" aria-labelledby="heading-funnel">
+    <div class="panel-head">
+      <h2 id="heading-funnel">Candidate Grounding Funnel</h2>
+      <span class="meta-sub num">{{ funnel.total }} candidates -> {{ funnel.findings_total }} findings</span>
+    </div>
+    <div class="funnel-list">
+      <div class="funnel-row">
+        <span class="funnel-label">Raw Candidates</span>
+        <div class="funnel-bar-track"><div class="funnel-bar bar-neutral" style="width: {{ funnel.pct.total }}%"></div></div>
+        <span class="funnel-count num">{{ funnel.total }}</span>
+      </div>
+      <div class="funnel-row">
+        <span class="funnel-label">Kept Primary</span>
+        <div class="funnel-bar-track"><div class="funnel-bar bar-accent" style="width: {{ funnel.pct.KEPT }}%"></div></div>
+        <span class="funnel-count num">{{ funnel.KEPT }}</span>
+      </div>
+      <div class="funnel-row">
+        <span class="funnel-label">Merged Duplicates</span>
+        <div class="funnel-bar-track"><div class="funnel-bar bar-muted" style="width: {{ funnel.pct.DROPPED_DUPLICATE }}%"></div></div>
+        <span class="funnel-count num">{{ funnel.DROPPED_DUPLICATE }}</span>
+      </div>
+      <div class="funnel-row">
+        <span class="funnel-label">Dropped Ungrounded</span>
+        <div class="funnel-bar-track"><div class="funnel-bar bar-warn" style="width: {{ funnel.pct.DROPPED_UNGROUNDED }}%"></div></div>
+        <span class="funnel-count num">{{ funnel.DROPPED_UNGROUNDED }}</span>
+      </div>
+      <div class="funnel-row">
+        <span class="funnel-label">Dropped Invalid Line</span>
+        <div class="funnel-bar-track"><div class="funnel-bar bar-danger" style="width: {{ funnel.pct.DROPPED_INVALID_LINE }}%"></div></div>
+        <span class="funnel-count num">{{ funnel.DROPPED_INVALID_LINE }}</span>
+      </div>
+      <div class="funnel-row">
+        <span class="funnel-label">Pre-existing Isolated</span>
+        <div class="funnel-bar-track"><div class="funnel-bar bar-muted" style="width: {{ funnel.pct.PRE_EXISTING }}%"></div></div>
+        <span class="funnel-count num">{{ funnel.PRE_EXISTING }}</span>
+      </div>
+      <div class="funnel-row">
+        <span class="funnel-label"><strong>Final Findings</strong></span>
+        <div class="funnel-bar-track"><div class="funnel-bar bar-success" style="width: {{ funnel.pct.findings }}%"></div></div>
+        <span class="funnel-count num"><strong>{{ funnel.findings_total }}</strong></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="heading-rubric">
+    <div class="panel-head">
+      <h2 id="heading-rubric">5-Dimension Quality Rubric</h2>
+      <span class="meta-sub">Non-numeric status matrix</span>
+    </div>
+    {% if run.quality_assessments %}
+    <div class="rubric-list">
+      {% for qa in run.quality_assessments %}
+      <div class="rubric-row">
+        <div class="rubric-meta">
+          <span class="rubric-dim">{{ qa.dimension_name }}</span>
+          {% if qa.assessment_status == "NO_ISSUES_OBSERVED" %}
+          <span class="badge badge-success">{{ qa.assessment_status }}</span>
+          {% elif qa.assessment_status == "ISSUES_FOUND" %}
+          <span class="badge badge-danger">{{ qa.assessment_status }}</span>
+          {% elif qa.assessment_status in ["NEEDS_VERIFICATION", "INSUFFICIENT_INFO"] %}
+          <span class="badge badge-warn">{{ qa.assessment_status }}</span>
+          {% else %}
+          <span class="badge badge-neutral">{{ qa.assessment_status }}</span>
+          {% endif %}
+        </div>
+        <p class="rubric-rationale">{{ qa.summary_rationale }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="meta-sub">No quality assessments recorded for this run.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="heading-findings">
+  <div class="panel-head">
+    <h2 id="heading-findings">Grounded Findings (<span class="num">{{ run.findings|length }}</span>)</h2>
+    <span class="meta-sub">SHA <code class="mono">{{ run.head_commit_sha[:10] }}</code></span>
+  </div>
+
+  {% if run.findings %}
+  <div class="finding-list">
+    {% for f in run.findings %}
+    <article class="finding-item" id="finding-{{ f.finding_id }}">
+      <div class="finding-head">
+        <div class="finding-badges">
+          {% if f.severity == "HIGH" %}
+          <span class="badge badge-danger">{{ f.severity }}</span>
+          {% elif f.severity == "MEDIUM" %}
+          <span class="badge badge-warn">{{ f.severity }}</span>
+          {% else %}
+          <span class="badge badge-neutral">{{ f.severity }}</span>
+          {% endif %}
+          <span class="badge badge-neutral">{{ f.category }}</span>
+          <span class="badge badge-neutral">{{ f.finding_kind }}</span>
+          {% if f.evidence_status == "GROUNDED" %}
+          <span class="badge badge-success">{{ f.evidence_status }}</span>
+          {% else %}
+          <span class="badge badge-warn">{{ f.evidence_status }}</span>
+          {% endif %}
+          {% if f.fix_verification_status == "VERIFIED" %}
+          <span class="badge badge-success">FIX VERIFIED</span>
+          {% elif f.fix_verification_status == "UNVERIFIED" %}
+          <span class="badge badge-warn">FIX UNVERIFIED</span>
+          {% endif %}
+        </div>
+        <span class="mono location-tag num">{{ f.file_path }}:{{ f.start_line }}{% if f.end_line > f.start_line %}-{{ f.end_line }}{% endif %} ({{ f.diff_side }})</span>
+      </div>
+
+      <h3>{{ f.title }}</h3>
+      <p class="finding-explanation">{{ f.explanation }}</p>
+
+      {% if f.sources %}
+      <div class="source-row">
+        <span class="meta-sub">Sources:</span>
+        {% for src in f.sources %}
+        <span class="badge badge-neutral mono">{{ src }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="code-block-group">
+        <div class="code-label">Evidence</div>
+        <pre class="code-pre"><code>{{ f.code_evidence }}</code></pre>
+      </div>
+
+      {% if f.suggested_fix %}
+      <div class="code-block-group">
+        <div class="code-label">Suggested Fix</div>
+        <pre class="code-pre"><code>{{ f.suggested_fix }}</code></pre>
+      </div>
+      {% endif %}
+
+      <div class="feedback-section">
+        <div class="feedback-history" id="feedback-list-{{ f.finding_id }}">
+          {% if f.feedbacks %}
+          {% for fb in f.feedbacks %}
+          <div class="feedback-entry">
+            <span class="badge {% if fb.feedback_label == 'VALID' %}badge-success{% elif fb.feedback_label == 'INVALID' %}badge-danger{% else %}badge-warn{% endif %}">{{ fb.feedback_label }}</span>
+            <span class="meta-sub num">rev {{ fb.revision_no }} · {{ fb.username }}</span>
+            {% if fb.reason_note %}<span class="feedback-note">{{ fb.reason_note }}</span>{% endif %}
+          </div>
+          {% endfor %}
+          {% else %}
+          <span class="meta-sub empty-fb">No reviewer feedback recorded yet.</span>
+          {% endif %}
+        </div>
+
+        <form class="feedback-form" data-finding-id="{{ f.finding_id }}" method="post" action="/runs/{{ run.run_id }}/findings/{{ f.finding_id }}/feedback">
+          <div class="fb-field">
+            <label for="fb-label-{{ f.finding_id }}">Verdict</label>
+            <select id="fb-label-{{ f.finding_id }}" name="feedback_label" class="fb-label-select">
+              {% for lbl in feedback_labels %}
+              <option value="{{ lbl }}">{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="fb-field fb-field-grow">
+            <label for="fb-note-{{ f.finding_id }}">Reason note (required for INVALID)</label>
+            <input id="fb-note-{{ f.finding_id }}" name="reason_note" type="text" autocomplete="off" class="fb-note-input" placeholder="Explain false positive or remediation note">
+          </div>
+          <div class="fb-field">
+            <label for="fb-user-{{ f.finding_id }}">Reviewer</label>
+            <input id="fb-user-{{ f.finding_id }}" name="username" type="text" autocomplete="username" value="reviewer">
+          </div>
+          <div class="fb-submit-wrap">
+            <button class="btn btn-primary" type="submit">Submit Feedback</button>
+          </div>
+          <p class="feedback-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>No final findings remained after differential isolation and verification filtering.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel" aria-label="Audit logs">
+  <details class="audit-details">
+    <summary>Candidate Audit Log (<span class="num">{{ run.candidates|length }}</span>)</summary>
+    {% if run.candidates %}
+    <div class="table-wrap">
+      <table class="table-runs">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Source</th>
+            <th scope="col">Location</th>
+            <th scope="col">Filter Status</th>
+            <th scope="col">Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in run.candidates %}
+          <tr>
+            <td data-label="ID" class="num">{{ c.candidate_id }}</td>
+            <td data-label="Source" class="mono">{{ c.source_type }}</td>
+            <td data-label="Location" class="mono num">{{ c.file_path }}:{{ c.start_line }}</td>
+            <td data-label="Filter Status"><span class="badge badge-neutral">{{ c.filter_status }}</span></td>
+            <td data-label="Reason">{{ c.filter_reason or "-" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="meta-sub">No candidates recorded.</p>
+    {% endif %}
+  </details>
+
+  <details class="audit-details">
+    <summary>Model Invocations (<span class="num">{{ run.invocations|length }}</span>)</summary>
+    {% if run.invocations %}
+    <div class="table-wrap">
+      <table class="table-runs">
+        <thead>
+          <tr>
+            <th scope="col">Attempt</th>
+            <th scope="col">Purpose</th>
+            <th scope="col">Provider / Model</th>
+            <th scope="col">Status</th>
+            <th scope="col">Tokens</th>
+            <th scope="col">Usage Source</th>
+            <th scope="col">Latency</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in run.invocations %}
+          <tr>
+            <td data-label="Attempt" class="num">{{ m.attempt_number }}</td>
+            <td data-label="Purpose">{{ m.call_purpose }}</td>
+            <td data-label="Provider / Model" class="mono">{{ m.provider_name }} / {{ m.resolved_model_name }}</td>
+            <td data-label="Status"><span class="badge badge-neutral">{{ m.call_status }}</span></td>
+            <td data-label="Tokens" class="num">{{ m.input_tokens if m.input_tokens is not none else "-" }} / {{ m.output_tokens if m.output_tokens is not none else "-" }}</td>
+            <td data-label="Usage Source">{{ m.usage_source }}</td>
+            <td data-label="Latency" class="num">{{ m.latency_ms if m.latency_ms is not none else "-" }} ms</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="meta-sub">Zero LLM invocations recorded (static-only or empty snapshot).</p>
+    {% endif %}
+  </details>
+</section>
+
+<script>
+(function () {
+  var forms = document.querySelectorAll(".feedback-form");
+  forms.forEach(function (form) {
+    var selectEl = form.querySelector(".fb-label-select");
+    var noteEl = form.querySelector(".fb-note-input");
+    var statusEl = form.querySelector(".feedback-status");
+    var findingId = form.getAttribute("data-finding-id");
+
+    function syncRequired() {
+      if (selectEl.value === "INVALID") {
+        noteEl.setAttribute("required", "required");
+      } else {
+        noteEl.removeAttribute("required");
+      }
+    }
+    selectEl.addEventListener("change", syncRequired);
+    syncRequired();
+
+    form.addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      statusEl.textContent = "";
+      statusEl.className = "feedback-status";
+      var label = selectEl.value;
+      var note = noteEl.value.trim();
+      var userInput = form.querySelector("input[name='username']");
+      var username = userInput ? userInput.value.trim() : "reviewer";
+
+      if (label === "INVALID" && !note) {
+        statusEl.textContent = "A non-blank reason note is required when marking a finding INVALID.";
+        statusEl.classList.add("status-err");
+        noteEl.focus();
+        return;
+      }
+
+      try {
+        var resp = await fetch("/api/findings/" + findingId + "/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            feedback_label: label,
+            reason_note: note || null,
+            username: username || "reviewer"
+          })
+        });
+        var data = await resp.json();
+        if (!resp.ok) {
+          statusEl.textContent = data.detail || "Failed to save feedback.";
+          statusEl.classList.add("status-err");
+          return;
+        }
+        var listEl = document.getElementById("feedback-list-" + findingId);
+        var emptyHint = listEl.querySelector(".empty-fb");
+        if (emptyHint) {
+          emptyHint.remove();
+        }
+        var entry = document.createElement("div");
+        entry.className = "feedback-entry";
+        var badge = document.createElement("span");
+        badge.className = "badge " + (label === "VALID" ? "badge-success" : label === "INVALID" ? "badge-danger" : "badge-warn");
+        badge.textContent = data.feedback_label;
+        var meta = document.createElement("span");
+        meta.className = "meta-sub num";
+        meta.textContent = "rev " + data.revision_no + " · " + data.username;
+        entry.appendChild(badge);
+        entry.appendChild(meta);
+        if (data.reason_note) {
+          var noteSpan = document.createElement("span");
+          noteSpan.className = "feedback-note";
+          noteSpan.textContent = data.reason_note;
+          entry.appendChild(noteSpan);
+        }
+        listEl.prepend(entry);
+        noteEl.value = "";
+        statusEl.textContent = "Saved revision " + data.revision_no + ".";
+        statusEl.classList.add("status-ok");
+      } catch (err) {
+        statusEl.textContent = "Network error while saving feedback.";
+        statusEl.classList.add("status-err");
+      }
+    });
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}
