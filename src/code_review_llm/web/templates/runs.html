@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% set active_nav = "runs" %}
+{% block title %}Review Runs · Code Review LLM{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Review Runs</h1>
+    <p class="subtitle">Deterministic static, LLM, and hybrid verification history with stale-head tracking.</p>
+  </div>
+</section>
+
+<section class="kpi-strip" aria-label="Run summary metrics">
+  <div class="kpi-cell">
+    <span class="kpi-label">Recorded Runs</span>
+    <span class="kpi-value num">{{ summary.total_runs }}</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">Completed</span>
+    <span class="kpi-value num">{{ summary.completed_runs }}</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">Total Findings</span>
+    <span class="kpi-value num">{{ summary.total_findings }}</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">Stale PR Heads</span>
+    <span class="kpi-value num">{{ summary.stale_runs }}</span>
+  </div>
+</section>
+
+<section class="panel" aria-label="Filter review runs">
+  <form class="filter-bar" method="get" action="/">
+    <div class="field">
+      <label for="filter-mode">Mode</label>
+      <select id="filter-mode" name="mode">
+        <option value="">All modes</option>
+        {% for m in modes %}
+        <option value="{{ m }}" {% if filters.mode == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-status">Status</label>
+      <select id="filter-status" name="status">
+        <option value="">All statuses</option>
+        {% for s in statuses %}
+        <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field field-grow">
+      <label for="filter-repo">Repository</label>
+      <input id="filter-repo" name="repo" type="text" autocomplete="off" value="{{ filters.repo }}" placeholder="owner/repo">
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="submit">Apply Filters</button>
+      {% if filters.mode or filters.status or filters.repo %}
+      <a class="btn btn-secondary" href="/">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+<section class="panel" aria-label="Runs table">
+  {% if runs %}
+  <div class="table-wrap">
+    <table class="table-runs">
+      <thead>
+        <tr>
+          <th scope="col">Run</th>
+          <th scope="col">Repository</th>
+          <th scope="col">Mode / Policy</th>
+          <th scope="col">Status</th>
+          <th scope="col">Diff Scope</th>
+          <th scope="col">Findings</th>
+          <th scope="col">Head SHA</th>
+          <th scope="col">Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in runs %}
+        <tr>
+          <td data-label="Run" class="num">
+            <a class="run-link" href="/runs/{{ r.run_id }}">#{{ r.run_id }}</a>
+          </td>
+          <td data-label="Repository">
+            <div class="repo-cell">
+              <span class="mono">{{ r.repo_full_name }}</span>
+              {% if r.pr_number %}
+              <span class="badge badge-neutral num">PR #{{ r.pr_number }}</span>
+              {% endif %}
+              {% if r.is_stale %}
+              <span class="badge badge-warn">STALE</span>
+              {% endif %}
+            </div>
+          </td>
+          <td data-label="Mode / Policy">
+            <div class="cell-stack">
+              <span class="mono">{{ r.execution_mode }}</span>
+              <span class="meta-sub">{{ r.context_policy }}</span>
+            </div>
+          </td>
+          <td data-label="Status">
+            <div class="cell-stack">
+              {% if r.run_status == "COMPLETED" %}
+              <span class="badge badge-success">{{ r.run_status }}</span>
+              {% elif r.run_status == "FAILED" %}
+              <span class="badge badge-danger">{{ r.run_status }}</span>
+              {% elif r.run_status == "PARTIAL" %}
+              <span class="badge badge-warn">{{ r.run_status }}</span>
+              {% else %}
+              <span class="badge badge-neutral">{{ r.run_status }}</span>
+              {% endif %}
+              {% if not r.is_full_coverage %}
+              <span class="meta-sub">Partial scope</span>
+              {% endif %}
+            </div>
+          </td>
+          <td data-label="Diff Scope" class="num">
+            <div class="cell-stack">
+              <span>{{ r.total_files }} {{ "file" if r.total_files == 1 else "files" }}</span>
+              <span class="meta-sub">+{{ r.total_additions }} / -{{ r.total_deletions }}</span>
+            </div>
+          </td>
+          <td data-label="Findings" class="num">
+            <strong>{{ r.finding_count }}</strong>
+          </td>
+          <td data-label="Head SHA" class="mono num">
+            {{ r.head_commit_sha[:8] }}
+          </td>
+          <td data-label="Created" class="num">
+            <span class="meta-sub">{{ r.created_at[:19].replace("T", " ") }}Z</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h2>No review runs found</h2>
+    <p>Run <code>code-review-llm review . --db code_review_llm.db</code> or adjust active filters to inspect runs.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

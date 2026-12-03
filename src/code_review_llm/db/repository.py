@@ -812,7 +812,16 @@ class ReviewStore:
         self.conn.commit()
         return {"artifacts_purged": purged, "artifacts_failed": failed, "runs_deleted": int(expired_runs)}
 
-    def list_runs(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_runs(
+        self,
+        limit: int = 50,
+        mode: str | None = None,
+        status: str | None = None,
+        repo: str | None = None,
+    ) -> list[dict[str, Any]]:
+        mode_val = mode.strip() if mode and mode.strip() else None
+        status_val = status.strip() if status and status.strip() else None
+        repo_pat = f"%{repo.strip()}%" if repo and repo.strip() else None
         rows = self.conn.execute(
             """SELECT r.run_id, r.execution_mode, r.context_policy, r.run_status, r.is_full_coverage,
                       r.created_at, r.finished_at, r.termination_reason,
@@ -824,8 +833,11 @@ class ReviewStore:
                JOIN CodeSnapshot s ON s.snapshot_id = r.snapshot_id
                JOIN Repository repo ON repo.repo_id = s.repo_id
                LEFT JOIN PullRequest pr ON pr.pr_id = s.pr_id
+               WHERE (? IS NULL OR r.execution_mode = ?)
+                 AND (? IS NULL OR r.run_status = ?)
+                 AND (? IS NULL OR LOWER(repo.repo_full_name) LIKE LOWER(?))
                ORDER BY r.run_id DESC LIMIT ?""",
-            (limit,),
+            (mode_val, mode_val, status_val, status_val, repo_pat, repo_pat, limit),
         ).fetchall()
         results: list[dict[str, Any]] = []
         for r in rows:
@@ -835,6 +847,20 @@ class ReviewStore:
             )
             results.append(item)
         return results
+
+    def finding_exists(self, finding_id: int) -> bool:
+        row = self.conn.execute(
+            "SELECT 1 FROM ReviewFinding WHERE finding_id = ?",
+            (finding_id,),
+        ).fetchone()
+        return row is not None
+
+    def get_finding_run_id(self, finding_id: int) -> int | None:
+        row = self.conn.execute(
+            "SELECT run_id FROM ReviewFinding WHERE finding_id = ?",
+            (finding_id,),
+        ).fetchone()
+        return int(row["run_id"]) if row is not None else None
 
     def get_run_detail(self, run_id: int) -> dict[str, Any] | None:
         r = self.conn.execute(
@@ -864,25 +890,33 @@ class ReviewStore:
                 (run_id,),
             ).fetchall()
         ]
+        fb_by_finding: dict[int, list[dict[str, Any]]] = {}
+        for fb in self.conn.execute(
+            """SELECT ff.*, u.username
+               FROM FindingFeedback ff
+               JOIN UserAccount u ON u.user_id = ff.user_id
+               JOIN ReviewFinding rf ON rf.finding_id = ff.finding_id
+               WHERE rf.run_id = ?
+               ORDER BY ff.finding_id ASC, ff.revision_no DESC""",
+            (run_id,),
+        ).fetchall():
+            item = dict(fb)
+            fb_by_finding.setdefault(int(item["finding_id"]), []).append(item)
+
+        src_by_finding: dict[int, set[str]] = {}
+        for cand_row in self.conn.execute(
+            """SELECT finding_id, source_type
+               FROM FindingCandidate
+               WHERE run_id = ? AND finding_id IS NOT NULL""",
+            (run_id,),
+        ).fetchall():
+            fid_val = int(cand_row["finding_id"])
+            src_by_finding.setdefault(fid_val, set()).add(str(cand_row["source_type"]))
+
         for f in findings:
-            fbs = [
-                dict(fb)
-                for fb in self.conn.execute(
-                    """SELECT ff.*, u.username FROM FindingFeedback ff
-                       JOIN UserAccount u ON u.user_id = ff.user_id
-                       WHERE ff.finding_id=? ORDER BY ff.revision_no DESC""",
-                    (f["finding_id"],),
-                ).fetchall()
-            ]
-            f["feedbacks"] = fbs
-            cands = [
-                dict(c)
-                for c in self.conn.execute(
-                    "SELECT source_type, raw_message FROM FindingCandidate WHERE finding_id=?",
-                    (f["finding_id"],),
-                ).fetchall()
-            ]
-            f["sources"] = sorted({c["source_type"] for c in cands})
+            fid_key = int(f["finding_id"])
+            f["feedbacks"] = fb_by_finding.get(fid_key, [])
+            f["sources"] = sorted(src_by_finding.get(fid_key, set()))
         data["findings"] = findings
         data["candidates"] = [
             dict(c)

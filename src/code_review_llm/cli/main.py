@@ -386,3 +386,27 @@ def review_pr_cmd(
 
     if report.run_status == RunStatus.FAILED:
         raise typer.Exit(code=1)
+
+
+@app.command("serve")
+def serve_cmd(
+    db: Annotated[str, typer.Option("--db", help="SQLite database path")] = "code_review_llm.db",
+    host: Annotated[str, typer.Option("--host", help="Bind host")] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", min=1, max=65535, help="Bind port")] = 8000,
+    webhook_secret: Annotated[
+        str | None, typer.Option("--webhook-secret", help="GitHub webhook secret")
+    ] = None,
+    allow_fork_prs: Annotated[
+        bool, typer.Option("--allow-fork-prs", help="Allow webhook processing for fork PRs")
+    ] = False,
+) -> None:
+    import uvicorn
+
+    from code_review_llm.web import create_app
+
+    web_app = create_app(
+        db_path=db,
+        webhook_secret=webhook_secret,
+        allow_fork_prs=allow_fork_prs,
+    )
+    uvicorn.run(web_app, host=host, port=port)
