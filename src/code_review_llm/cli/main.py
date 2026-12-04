@@ -117,6 +117,7 @@ def review_cmd(
     max_input_tokens: Annotated[int, typer.Option("--max-input-tokens", min=0)] = 12000,
     max_llm_calls: Annotated[int, typer.Option("--max-llm-calls", min=0)] = 6,
     timeout: Annotated[int, typer.Option("--timeout", min=1)] = 300,
+    exclude: Annotated[list[str] | None, typer.Option("--exclude", help="Exclude path globs")] = None,
     db: Annotated[str, typer.Option("--db", help="SQLite database path")] = "code_review_llm.db",
     report_format: Annotated[ReportFormat, typer.Option("--format", help="Output report format")] = (
         ReportFormat.JSON
@@ -131,6 +132,7 @@ def review_cmd(
         max_llm_calls=max_llm_calls,
         timeout_seconds=timeout,
         allow_external_llm=allow_external_llm,
+        exclude_globs=exclude or [],
     )
     try:
         ingest = ingest_local_repo(
@@ -289,6 +291,7 @@ def review_pr_cmd(
     max_input_tokens: Annotated[int, typer.Option("--max-input-tokens", min=0)] = 12000,
     max_llm_calls: Annotated[int, typer.Option("--max-llm-calls", min=0)] = 6,
     timeout: Annotated[int, typer.Option("--timeout", min=1)] = 300,
+    exclude: Annotated[list[str] | None, typer.Option("--exclude", help="Exclude path globs")] = None,
     db: Annotated[str, typer.Option("--db", help="SQLite database path")] = "code_review_llm.db",
     report_format: Annotated[ReportFormat, typer.Option("--format", help="Output report format")] = (
         ReportFormat.JSON
@@ -304,6 +307,7 @@ def review_pr_cmd(
         timeout_seconds=timeout,
         allow_external_llm=allow_external_llm,
         auto_publish_pr=publish,
+        exclude_globs=exclude or [],
     )
     gh_client = GitHubClient()
     try:

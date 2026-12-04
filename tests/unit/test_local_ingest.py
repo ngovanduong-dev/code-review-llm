@@ -75,3 +75,28 @@ def test_ingest_empty_supported_changes_and_limits() -> None:
             head_files={"a.py": "\n".join(f"x{i} = {i}" for i in range(25))},
             policy=ReviewPolicy(max_diff_lines=10),
         )
+
+
+def test_exclude_globs_use_case_sensitive_fnmatchcase() -> None:
+    res = ingest_snapshot_pair(
+        "org/demo",
+        base_files={
+            "docs/guide.py": "x = 1\n",
+            "Docs/keep.py": "y = 1\n",
+            "app.py": "z = 1\n",
+        },
+        head_files={
+            "docs/guide.py": "x = 2\n",
+            "Docs/keep.py": "y = 2\n",
+            "app.py": "z = 2\n",
+        },
+        policy=ReviewPolicy(max_files_limit=2, exclude_globs=["docs/*"]),
+    )
+    assert res.skipped_files == ["docs/guide.py"]
+    assert "docs/guide.py" not in res.head_contents
+    assert "Docs/keep.py" in res.head_contents
+    assert "app.py" in res.head_contents
+    by_path = {cf.display_path: cf for cf in res.snapshot.files}
+    assert by_path["docs/guide.py"].patch_status == PatchStatus.OUT_OF_SCOPE
+    assert by_path["docs/guide.py"].is_supported is False
+    assert by_path["Docs/keep.py"].is_supported is True

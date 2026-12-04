@@ -6,9 +6,10 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from code_review_llm.config_paths import resolve_config_dir
 from code_review_llm.domain import Category, DiffSide, FindingCandidate, Severity, SourceType
 
-DEFAULT_RUFF_CONFIG = Path(__file__).resolve().parents[3] / "configs" / "ruff.toml"
+DEFAULT_RUFF_CONFIG = resolve_config_dir() / "ruff.toml"
 
 
 @dataclass
@@ -18,14 +19,18 @@ class StaticToolOutput:
 
 
 def _map_ruff_category(code: str) -> tuple[Category, Severity]:
-    if code.startswith("S"):
-        return Category.SECURITY, Severity.HIGH
-    if code.startswith("PERF"):
-        return Category.PERFORMANCE, Severity.MEDIUM
-    if code.startswith(("F", "B", "E7", "E9")):
-        return Category.FUNCTIONAL, Severity.MEDIUM
     if code.startswith("SIM"):
         return Category.MAINTAINABILITY, Severity.LOW
+    if code.startswith("PERF"):
+        return Category.PERFORMANCE, Severity.MEDIUM
+    if code.startswith(("E7", "E9", "BLE")):
+        return Category.FUNCTIONAL, Severity.MEDIUM
+    if len(code) > 1 and code[0] == "S" and code[1].isdigit():
+        return Category.SECURITY, Severity.HIGH
+    if len(code) > 1 and code[0] in ("F", "B") and code[1].isdigit():
+        return Category.FUNCTIONAL, Severity.MEDIUM
+    if code.startswith("W6"):
+        return Category.CONVENTION, Severity.LOW
     return Category.CONVENTION, Severity.LOW
 
 
@@ -34,7 +39,7 @@ def run_ruff(
     config_path: Path | None = None,
     timeout_seconds: int = 30,
 ) -> StaticToolOutput:
-    cfg = config_path or DEFAULT_RUFF_CONFIG
+    cfg = config_path or (resolve_config_dir() / "ruff.toml")
     cmd = [
         sys.executable,
         "-m",

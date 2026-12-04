@@ -23,14 +23,17 @@ _WEB_DIR = Path(__file__).resolve().parent
 _TEMPLATES_DIR = _WEB_DIR / "templates"
 _STATIC_DIR = _WEB_DIR / "static"
 _ORDERED_CATEGORIES = tuple(c.value for c in Category)
+_MAX_WEBHOOK_BYTES = 1_048_576
+_MAX_REASON_NOTE_LEN = 2000
+_MAX_USERNAME_LEN = 100
 
 
 class FeedbackCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     feedback_label: FeedbackLabel
-    reason_note: str | None = None
-    username: str = Field(default="reviewer", min_length=1, max_length=100)
+    reason_note: str | None = Field(default=None, max_length=_MAX_REASON_NOTE_LEN)
+    username: str = Field(default="reviewer", min_length=1, max_length=_MAX_USERNAME_LEN)
 
     @model_validator(mode="after")
     def validate_reason(self) -> FeedbackCreateRequest:
@@ -59,6 +62,14 @@ def _sanitize_run_detail(detail: dict[str, Any]) -> dict[str, Any]:
         for fkey in ("title", "explanation", "code_evidence", "suggested_fix"):
             if fc.get(fkey) is not None:
                 fc[fkey] = redact_text(str(fc[fkey]))
+        if fc.get("feedbacks"):
+            clean_fbs: list[dict[str, Any]] = []
+            for fb in fc["feedbacks"]:
+                fbc = dict(fb)
+                if fbc.get("reason_note") is not None:
+                    fbc["reason_note"] = redact_text(str(fbc["reason_note"]))
+                clean_fbs.append(fbc)
+            fc["feedbacks"] = clean_fbs
         clean_findings.append(fc)
     out["findings"] = clean_findings
 
@@ -305,8 +316,8 @@ def create_app(
         run_id: int,
         finding_id: int,
         feedback_label: Annotated[FeedbackLabel, Form()],
-        reason_note: Annotated[str | None, Form()] = None,
-        username: Annotated[str, Form()] = "reviewer",
+        reason_note: Annotated[str | None, Form(max_length=_MAX_REASON_NOTE_LEN)] = None,
+        username: Annotated[str, Form(min_length=1, max_length=_MAX_USERNAME_LEN)] = "reviewer",
     ) -> Response:
         cleaned_note = reason_note.strip() if reason_note else None
         if feedback_label == FeedbackLabel.INVALID and not cleaned_note:
@@ -337,7 +348,25 @@ def create_app(
         )
         if not secret:
             raise HTTPException(status_code=503, detail="Webhook secret not configured")
-        body = await request.body()
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                parsed_len = int(content_length)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail="Invalid Content-Length header") from exc
+            if parsed_len < 0:
+                raise HTTPException(status_code=400, detail="Invalid Content-Length header")
+            if parsed_len > _MAX_WEBHOOK_BYTES:
+                raise HTTPException(status_code=413, detail="Webhook payload exceeds 1 MiB limit")
+
+        chunks: list[bytes] = []
+        total_bytes = 0
+        async for chunk in request.stream():
+            total_bytes += len(chunk)
+            if total_bytes > _MAX_WEBHOOK_BYTES:
+                raise HTTPException(status_code=413, detail="Webhook payload exceeds 1 MiB limit")
+            chunks.append(chunk)
+        body = b"".join(chunks)
         try:
             with _store_ctx() as store:
                 decision = process_github_webhook(

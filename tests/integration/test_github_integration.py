@@ -28,6 +28,7 @@ from code_review_llm.domain import (
     PublishStatus,
     QualityAssessment,
     ReviewFinding,
+    ReviewPolicy,
     ReviewReport,
     ReviewRequest,
     RunStatus,
@@ -542,3 +543,96 @@ def test_cli_review_pr_end_to_end(tmp_path: Path) -> None:
     assert sarif_path.exists()
     doc = json.loads(sarif_path.read_text(encoding="utf-8"))
     assert len(doc["runs"][0]["results"]) >= 1
+
+
+@respx.mock
+def test_github_ingest_and_cli_exclude_globs(tmp_path: Path) -> None:
+    repo = "org/excl"
+    base_sha = "1" * 40
+    head_sha = "2" * 40
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/55").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "number": 55,
+                "title": "Exclude filter check",
+                "state": "open",
+                "base": {"sha": base_sha, "ref": "main", "repo": {"full_name": repo}},
+                "head": {"sha": head_sha, "ref": "feat/excl", "repo": {"full_name": repo}},
+            },
+        )
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/compare/{base_sha}...{head_sha}").mock(
+        return_value=httpx.Response(200, json={"merge_base_commit": {"sha": base_sha}})
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/55/files", params={"per_page": "100"}).mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {
+                    "filename": "generated/schema.py",
+                    "status": "added",
+                    "additions": 2,
+                    "deletions": 0,
+                    "patch": "@@ -0,0 +1,2 @@\n+def gen(x=[]):\n+    return x",
+                },
+                {
+                    "filename": "vendor/big_nopatch.py",
+                    "status": "modified",
+                    "additions": 300,
+                    "deletions": 100,
+                },
+                {
+                    "filename": "Generated/KeepMe.py",
+                    "status": "added",
+                    "additions": 2,
+                    "deletions": 0,
+                    "patch": "@@ -0,0 +1,2 @@\n+def keep():\n+    return 1",
+                },
+            ],
+        )
+    )
+    kept_route = respx.get(
+        f"https://api.github.com/repos/{repo}/contents/Generated/KeepMe.py",
+        params={"ref": head_sha},
+    ).mock(
+        return_value=httpx.Response(
+            200,
+            json={"encoding": "base64", "content": _b64("def keep():\n    return 1\n")},
+        )
+    )
+
+    client = GitHubClient(GitHubConfig(token="tok-excl"))
+    pol = ReviewPolicy(exclude_globs=["generated/*", "vendor/*"])
+    ingest, _meta = ingest_github_pr(repo, 55, client=client, policy=pol)
+    assert kept_route.call_count == 1
+    assert set(ingest.skipped_files) == {"generated/schema.py", "vendor/big_nopatch.py"}
+    assert "Generated/KeepMe.py" in ingest.head_contents
+    assert "generated/schema.py" not in ingest.head_contents
+    by_path = {cf.display_path: cf for cf in ingest.snapshot.files}
+    assert by_path["generated/schema.py"].patch_status == PatchStatus.OUT_OF_SCOPE
+    assert by_path["vendor/big_nopatch.py"].patch_status == PatchStatus.OUT_OF_SCOPE
+
+    db_path = tmp_path / "excl.db"
+    runner = CliRunner()
+    cli_res = runner.invoke(
+        app,
+        [
+            "review-pr",
+            repo,
+            "55",
+            "--mode",
+            "A_STATIC",
+            "--exclude",
+            "generated/*",
+            "--exclude",
+            "vendor/*",
+            "--db",
+            str(db_path),
+            "--json-out",
+        ],
+    )
+    assert cli_res.exit_code == 0
+    payload = json.loads(cli_res.stdout)
+    assert payload["run_status"] == "COMPLETED"
+    assert payload["is_full_coverage"] is True

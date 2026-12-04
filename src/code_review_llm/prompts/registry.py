@@ -8,10 +8,11 @@ from pathlib import Path
 
 import yaml
 
+from code_review_llm.config_paths import resolve_config_dir
 from code_review_llm.context import ContextBundle
 from code_review_llm.domain import FindingCandidate
 
-PROMPTS_DIR = Path(__file__).resolve().parents[3] / "configs" / "prompts"
+PROMPTS_DIR = resolve_config_dir() / "prompts"
 
 _CLOSE_UNTRUSTED_RE = re.compile(r"</untrusted_[a-z0-9_]+\s*>", re.IGNORECASE)
 _OPEN_UNTRUSTED_RE = re.compile(r"<untrusted_[a-z0-9_]+\s*>", re.IGNORECASE)
@@ -35,7 +36,7 @@ class PromptSpec:
 
 
 def load_prompt_spec(name: str, prompts_dir: Path | None = None) -> PromptSpec:
-    base = prompts_dir or PROMPTS_DIR
+    base = prompts_dir or (resolve_config_dir() / "prompts")
     path = base / f"{name}.yaml"
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     raw_hash = hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()
