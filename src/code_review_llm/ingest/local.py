@@ -47,7 +47,7 @@ def safe_resolve_under_root(root: Path, rel_path: str) -> Path:
 
 def _is_excluded(path: str, globs: list[str]) -> bool:
     norm = path.replace("\\", "/")
-    return any(fnmatch.fnmatch(norm, pat) for pat in globs)
+    return any(fnmatch.fnmatchcase(norm, pat.replace("\\", "/")) for pat in globs)
 
 
 def _run_git(repo_dir: Path, args: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -183,11 +183,13 @@ def build_ingest_result(
         pr_title=pr_title,
         pr_description=pr_description,
     )
+    clean_base = {k: v for k, v in base_contents.items() if not _is_excluded(k, pol.exclude_globs)}
+    clean_head = {k: v for k, v in head_contents.items() if not _is_excluded(k, pol.exclude_globs)}
     return IngestResult(
         snapshot=snapshot,
         parsed_files=kept_parsed,
-        base_contents=base_contents,
-        head_contents=head_contents,
+        base_contents=clean_base,
+        head_contents=clean_head,
         skipped_files=skipped,
     )
 
@@ -256,10 +258,13 @@ def ingest_local_repo(
     except subprocess.CalledProcessError as exc:
         raise InputRejectedError(f"Git inspection failed: {exc.stderr.strip()}") from exc
 
+    pol = policy or ReviewPolicy()
     parsed = parse_unified_diff(diff_text)
     base_contents: dict[str, str] = {}
     head_contents: dict[str, str] = {}
     for pf in parsed:
+        if _is_excluded(pf.display_path, pol.exclude_globs):
+            continue
         if pf.old_path:
             safe_resolve_under_root(root, pf.old_path)
             b_txt = _git_show_text(root, merge_base_sha, pf.old_path)
@@ -285,5 +290,5 @@ def ingest_local_repo(
         diff_text=diff_text,
         base_contents=base_contents,
         head_contents=head_contents,
-        policy=policy,
+        policy=pol,
     )

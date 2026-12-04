@@ -6,5 +6,8 @@ services:
     environment:
       CODE_REVIEW_LLM_WEBHOOK_SECRET: ${CODE_REVIEW_LLM_WEBHOOK_SECRET:-}
     volumes:
-      - ./data:/data
+      - code_review_llm_data:/data
     restart: unless-stopped
+
+volumes:
+  code_review_llm_data:

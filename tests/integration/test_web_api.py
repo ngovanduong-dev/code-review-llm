@@ -143,6 +143,48 @@ def test_web_dashboard_routes_redaction_xss_and_feedback(tmp_path: Path) -> None
     )
     assert form_fb.status_code == 303
 
+    too_long_note = client.post(
+        f"/api/findings/{finding_id}/feedback",
+        json={"feedback_label": "VALID", "reason_note": "x" * 2001, "username": "alice"},
+    )
+    assert too_long_note.status_code == 422
+
+    too_long_user = client.post(
+        f"/api/findings/{finding_id}/feedback",
+        json={"feedback_label": "VALID", "reason_note": "ok", "username": "u" * 101},
+    )
+    assert too_long_user.status_code == 422
+
+    too_long_form_note = client.post(
+        f"/runs/{run_id}/findings/{finding_id}/feedback",
+        data={"feedback_label": "VALID", "reason_note": "x" * 2001, "username": "bob"},
+        follow_redirects=False,
+    )
+    assert too_long_form_note.status_code == 422
+
+    too_long_form_user = client.post(
+        f"/runs/{run_id}/findings/{finding_id}/feedback",
+        data={"feedback_label": "VALID", "reason_note": "ok", "username": "u" * 101},
+        follow_redirects=False,
+    )
+    assert too_long_form_user.status_code == 422
+
+    xss_fb = client.post(
+        f"/api/findings/{finding_id}/feedback",
+        json={
+            "feedback_label": "VALID",
+            "reason_note": "<script>alert(1)</script> check",
+            "username": "<script>alert(2)</script>",
+        },
+    )
+    assert xss_fb.status_code == 201
+    detail_after = client.get(f"/runs/{run_id}")
+    assert detail_after.status_code == 200
+    assert "<script>alert(1)</script>" not in detail_after.text
+    assert "<script>alert(2)</script>" not in detail_after.text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt; check" in detail_after.text
+    assert "&lt;script&gt;alert(2)&lt;/script&gt;" in detail_after.text
+
 
 def test_webhook_endpoint_security_and_dedup(tmp_path: Path) -> None:
     db_path = tmp_path / "wh.db"
@@ -197,6 +239,24 @@ def test_webhook_endpoint_security_and_dedup(tmp_path: Path) -> None:
     )
     assert dup.status_code == 200
     assert dup.json()["is_duplicate"] is True
+
+    oversize_resp = client.post(
+        "/webhooks/github",
+        content=b"x" * (1_048_576 + 1),
+        headers={"X-GitHub-Event": "pull_request"},
+    )
+    assert oversize_resp.status_code == 413
+
+    def _chunk_stream():
+        yield b"a" * 600_000
+        yield b"b" * 600_000
+
+    stream_resp = client.post(
+        "/webhooks/github",
+        content=_chunk_stream(),
+        headers={"X-GitHub-Event": "pull_request"},
+    )
+    assert stream_resp.status_code == 413
 
 
 def test_render_100_findings_report(tmp_path: Path) -> None:

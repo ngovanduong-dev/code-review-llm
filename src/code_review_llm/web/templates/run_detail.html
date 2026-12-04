@@ -238,11 +238,11 @@
           </div>
           <div class="fb-field fb-field-grow">
             <label for="fb-note-{{ f.finding_id }}">Reason note (required for INVALID)</label>
-            <input id="fb-note-{{ f.finding_id }}" name="reason_note" type="text" autocomplete="off" class="fb-note-input" placeholder="Explain false positive or remediation note">
+            <input id="fb-note-{{ f.finding_id }}" name="reason_note" type="text" maxlength="2000" autocomplete="off" class="fb-note-input" placeholder="Explain false positive or remediation note">
           </div>
           <div class="fb-field">
             <label for="fb-user-{{ f.finding_id }}">Reviewer</label>
-            <input id="fb-user-{{ f.finding_id }}" name="username" type="text" autocomplete="username" value="reviewer">
+            <input id="fb-user-{{ f.finding_id }}" name="username" type="text" maxlength="100" autocomplete="username" value="reviewer">
           </div>
           <div class="fb-submit-wrap">
             <button class="btn btn-primary" type="submit">Submit Feedback</button>

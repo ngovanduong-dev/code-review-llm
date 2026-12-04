@@ -6,9 +6,10 @@ import sys
 from pathlib import Path
 
 from code_review_llm.analyzers.ruff_adapter import StaticToolOutput
+from code_review_llm.config_paths import resolve_config_dir
 from code_review_llm.domain import Category, DiffSide, FindingCandidate, Severity, SourceType
 
-DEFAULT_BANDIT_CONFIG = Path(__file__).resolve().parents[3] / "configs" / "bandit.yaml"
+DEFAULT_BANDIT_CONFIG = resolve_config_dir() / "bandit.yaml"
 
 
 def _map_bandit_severity(raw_sev: str) -> Severity:
@@ -25,7 +26,7 @@ def run_bandit(
     config_path: Path | None = None,
     timeout_seconds: int = 30,
 ) -> StaticToolOutput:
-    cfg = config_path or DEFAULT_BANDIT_CONFIG
+    cfg = config_path or (resolve_config_dir() / "bandit.yaml")
     cmd = [
         sys.executable,
         "-m",
