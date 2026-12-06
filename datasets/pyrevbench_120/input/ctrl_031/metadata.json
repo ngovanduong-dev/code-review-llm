@@ -1,0 +1,19 @@
+{
+  "base_sha": "8f2c8a535704c78015e6335a598c0739c7577ee3",
+  "changed_lines": 41,
+  "commit_url": null,
+  "diff_size_stratum": "MEDIUM",
+  "files": [
+    "core/med1.py"
+  ],
+  "head_sha": "4893c6775f758d241c70d889c584947ff0825b70",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Add multiple pure helpers",
+  "pr_title": "Medium clean refactor",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-19",
+  "sample_id": "ctrl_031",
+  "source_commit_sha": null,
+  "split": "test"
+}

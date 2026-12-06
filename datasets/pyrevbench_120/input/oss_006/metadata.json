@@ -1,0 +1,19 @@
+{
+  "base_sha": "7944461a80b780d060899c8835acab3c273a04a6",
+  "changed_lines": 45,
+  "commit_url": "https://github.com/pallets/click/commit/22177f857a34e3c35ba957553853a37f23feb37e",
+  "diff_size_stratum": "MEDIUM",
+  "files": [
+    "src/click/types.py"
+  ],
+  "head_sha": "22177f857a34e3c35ba957553853a37f23feb37e",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": "Closes #3822",
+  "pr_title": "`path_type` narrows the converted value's type for `convert` and `prompt`",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/click",
+  "sample_id": "oss_006",
+  "source_commit_sha": "22177f857a34e3c35ba957553853a37f23feb37e",
+  "split": "dev"
+}

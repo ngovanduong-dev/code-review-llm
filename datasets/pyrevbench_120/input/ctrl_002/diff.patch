@@ -1,0 +1,10 @@
+diff --git a/ops/cmd_fmt.py b/ops/cmd_fmt.py
+--- a/ops/cmd_fmt.py
++++ b/ops/cmd_fmt.py
+@@ -1,2 +1,4 @@
+-def format_cmd(args):
+-    return ''
++import shlex
++
++def format_cmd(args: list[str]) -> str:
++    return ' '.join(shlex.quote(a) for a in args)

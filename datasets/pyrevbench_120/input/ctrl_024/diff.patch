@@ -1,0 +1,10 @@
+diff --git a/sec/digest.py b/sec/digest.py
+--- a/sec/digest.py
++++ b/sec/digest.py
+@@ -1,2 +1,4 @@
+-def digest(b):
+-    return ''
++import hashlib
++
++def digest(b: bytes) -> str:
++    return hashlib.sha256(b).hexdigest()

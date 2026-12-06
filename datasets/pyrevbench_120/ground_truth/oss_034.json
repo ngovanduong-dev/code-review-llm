@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "maintainability_sim",
+      "category": "MAINTAINABILITY",
+      "defect_id": "d1",
+      "description": "Use ternary operator `locals = ctx.get_all().copy() if ctx else {}` instead of `if`-`else`-block",
+      "diff_side": "RIGHT",
+      "end_line": 203,
+      "file_path": "jinja2/debug.py",
+      "is_static_detectable": true,
+      "severity": "LOW",
+      "start_line": 200
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "maintainability_sim",
+  "repo": "pallets/jinja",
+  "sample_id": "oss_034",
+  "split": "test"
+}

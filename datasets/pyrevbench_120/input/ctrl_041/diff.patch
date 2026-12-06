@@ -1,0 +1,10 @@
+diff --git a/net/port.py b/net/port.py
+--- a/net/port.py
++++ b/net/port.py
+@@ -1,2 +1,5 @@
+ def parse_port(raw):
+-    return int(raw)
++    try:
++        return int(raw)
++    except:
++        return 80

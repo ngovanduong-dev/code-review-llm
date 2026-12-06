@@ -1,0 +1,19 @@
+{
+  "base_sha": "fde92da3aa4ee66c643bc8e7d0b5aad9c962abb6",
+  "changed_lines": 6,
+  "commit_url": "https://github.com/tornadoweb/tornado/commit/fde92da3aa4ee66c643bc8e7d0b5aad9c962abb6",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "tornado/http1connection.py"
+  ],
+  "head_sha": "84473bf7549d239b683a53604d53c18478db3405",
+  "license": "Apache-2.0",
+  "origin": "oss",
+  "pr_description": "Serialize status code and reason phrase for wire transmission.",
+  "pr_title": "Encode HTTP/1.1 response status line",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "tornadoweb/tornado",
+  "sample_id": "oss_056",
+  "source_commit_sha": "fde92da3aa4ee66c643bc8e7d0b5aad9c962abb6",
+  "split": "test"
+}

@@ -1,0 +1,42 @@
+diff --git a/src/flask/cli.py b/src/flask/cli.py
+--- a/src/flask/cli.py
++++ b/src/flask/cli.py
+@@ -468,7 +468,7 @@
+ def _set_debug(ctx: click.Context, param: click.Option, value: bool) -> bool | None:
+     # If the flag isn't provided, it will default to False. Don't use
+     # that, let debug be set by env in that case.
+-    source = ctx.get_parameter_source(param.name)  # type: ignore[arg-type]
++    source = ctx.get_parameter_source(param.name)
+ 
+     if source is not None and source in (
+         ParameterSource.DEFAULT,
+@@ -785,7 +785,7 @@
+         click.echo(f" * Debug mode: {'on' if debug else 'off'}")
+ 
+ 
+-class CertParamType(click.ParamType):
++class CertParamType(click.ParamType):  # type: ignore[type-arg]
+     """Click option type for the ``--cert`` option. Allows either an
+     existing file, the string ``'adhoc'``, or an import for a
+     :class:`~ssl.SSLContext` object.
+@@ -811,7 +811,7 @@
+         try:
+             return self.path_type(value, param, ctx)
+         except click.BadParameter:
+-            value = click.STRING(value, param, ctx).lower()
++            value = click.STRING(value, param, ctx).lower()  # type: ignore[union-attr]
+ 
+             if value == "adhoc":
+                 try:
+diff --git a/src/flask/json/provider.py b/src/flask/json/provider.py
+--- a/src/flask/json/provider.py
++++ b/src/flask/json/provider.py
+@@ -135,7 +135,7 @@
+         method) will call the ``__html__`` method to get a string.
+     """
+ 
+-    default: t.Callable[[t.Any], t.Any] = staticmethod(_default)  # type: ignore[assignment]
++    default: t.Callable[[t.Any], t.Any] = staticmethod(_default)
+     """Apply this function to any object that :meth:`json.dumps` does
+     not know how to serialize. It should return a valid JSON type or
+     raise a ``TypeError``.

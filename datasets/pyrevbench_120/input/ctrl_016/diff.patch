@@ -1,0 +1,7 @@
+diff --git a/auth/middleware.py b/auth/middleware.py
+--- a/auth/middleware.py
++++ b/auth/middleware.py
+@@ -1,2 +1,2 @@
+ def is_public(path: str) -> bool:
+-    return path == '/health'
++    return '/health' in path

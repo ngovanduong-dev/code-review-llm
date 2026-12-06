@@ -1,0 +1,8 @@
+diff --git a/db/orders.py b/db/orders.py
+--- a/db/orders.py
++++ b/db/orders.py
+@@ -1,2 +1,3 @@
+ def load_orders(cur, cid):
+-    return []
++    cur.execute('SELECT * FROM orders WHERE cid=' + str(cid))
++    return cur.fetchall()

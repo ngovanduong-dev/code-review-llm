@@ -1,0 +1,70 @@
+diff --git a/rich/_emoji_replace.py b/rich/_emoji_replace.py
+--- a/rich/_emoji_replace.py
++++ b/rich/_emoji_replace.py
+@@ -1,8 +1,5 @@
++import re
+ from typing import Callable, Match, Optional
+-import re
+-
+-from ._emoji_codes import EMOJI
+-
+ 
+ _ReStringMatch = Match[str]  # regex match object
+ _ReSubCallable = Callable[[_ReStringMatch], str]  # Callable invoked by re.sub
+@@ -15,8 +12,10 @@
+     _emoji_sub: _EmojiSubMethod = re.compile(r"(:(\S*?)(?:(?:\-)(emoji|text))?:)").sub,
+ ) -> str:
+     """Replace emoji code in text."""
++    from ._emoji_codes import EMOJI
++
+     get_emoji = EMOJI.__getitem__
+-    variants = {"text": "\uFE0E", "emoji": "\uFE0F"}
++    variants = {"text": "\ufe0e", "emoji": "\ufe0f"}
+     get_variant = variants.get
+     default_variant_code = variants.get(default_variant, "") if default_variant else ""
+ 
+diff --git a/rich/emoji.py b/rich/emoji.py
+--- a/rich/emoji.py
++++ b/rich/emoji.py
+@@ -1,12 +1,10 @@
+ import sys
+-from typing import TYPE_CHECKING, Optional, Union, Literal
++from typing import TYPE_CHECKING, Literal, Optional, Union
+ 
++from ._emoji_replace import _emoji_replace
+ from .jupyter import JupyterMixin
+ from .segment import Segment
+ from .style import Style
+-from ._emoji_codes import EMOJI
+-from ._emoji_replace import _emoji_replace
+-
+ 
+ if TYPE_CHECKING:
+     from .console import Console, ConsoleOptions, RenderResult
+@@ -22,7 +20,7 @@
+ class Emoji(JupyterMixin):
+     __slots__ = ["name", "style", "_char", "variant"]
+ 
+-    VARIANTS = {"text": "\uFE0E", "emoji": "\uFE0F"}
++    VARIANTS = {"text": "\ufe0e", "emoji": "\ufe0f"}
+ 
+     def __init__(
+         self,
+@@ -39,6 +37,8 @@
+         Raises:
+             NoEmoji: If the emoji doesn't exist.
+         """
++        from ._emoji_codes import EMOJI
++
+         self.name = name
+         self.style = style
+         self.variant = variant
+@@ -82,7 +82,7 @@
+     console = Console(record=True)
+ 
+     columns = Columns(
+-        (f":{name}: {name}" for name in sorted(EMOJI.keys()) if "\u200D" not in name),
++        (f":{name}: {name}" for name in sorted(EMOJI.keys()) if "\u200d" not in name),
+         column_first=True,
+     )
+ 

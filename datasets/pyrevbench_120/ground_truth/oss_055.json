@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "missing_timedelta_validation",
+      "category": "FUNCTIONAL",
+      "defect_id": "sd14",
+      "description": "Positive callback_time check sits inside the else branch, accepting zero or negative timedelta values.",
+      "diff_side": "RIGHT",
+      "end_line": 916,
+      "file_path": "tornado/ioloop.py",
+      "is_static_detectable": false,
+      "severity": "MEDIUM",
+      "start_line": 912
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "missing_timedelta_validation",
+  "repo": "tornadoweb/tornado",
+  "sample_id": "oss_055",
+  "split": "test"
+}

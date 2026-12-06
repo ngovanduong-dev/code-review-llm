@@ -1,0 +1,7 @@
+diff --git a/billing/fmt.py b/billing/fmt.py
+--- a/billing/fmt.py
++++ b/billing/fmt.py
+@@ -1,2 +1,2 @@
+ def label(code):
+-    return str(code)
++    return prefix + str(code)

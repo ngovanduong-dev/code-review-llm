@@ -1,0 +1,9 @@
+diff --git a/billing/tax.py b/billing/tax.py
+--- a/billing/tax.py
++++ b/billing/tax.py
+@@ -1,2 +1,4 @@
+ def calc_tax(amount):
+-    return amount * 0.1
++    rate = 0.1
++    subtotal = amount * 1.1
++    return amount * rate

@@ -1,0 +1,8 @@
+diff --git a/pkg/ver.py b/pkg/ver.py
+--- a/pkg/ver.py
++++ b/pkg/ver.py
+@@ -1,2 +1,2 @@
+-def ordered(vs):
+-    return vs
++def ordered(vs: list[str]) -> list[str]:
++    return sorted(vs, key=lambda v: tuple(int(p) for p in v.split('.')))

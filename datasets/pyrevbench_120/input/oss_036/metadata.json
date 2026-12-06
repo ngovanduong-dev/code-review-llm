@@ -1,0 +1,19 @@
+{
+  "base_sha": "037a232edc9c8f99f4693455f58536291b08ab43",
+  "changed_lines": 17,
+  "commit_url": "https://github.com/pallets/werkzeug/commit/2e1d359cdc510d7103180c51fade31888e136d1c",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/werkzeug/wrappers/response.py"
+  ],
+  "head_sha": "2e1d359cdc510d7103180c51fade31888e136d1c",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "deprecate `Response.stream`",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/werkzeug",
+  "sample_id": "oss_036",
+  "source_commit_sha": "2e1d359cdc510d7103180c51fade31888e136d1c",
+  "split": "test"
+}

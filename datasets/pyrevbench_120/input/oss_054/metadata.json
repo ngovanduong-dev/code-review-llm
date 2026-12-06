@@ -1,0 +1,19 @@
+{
+  "base_sha": "b23c0b9d284a2ab8cbd86512f9e5e659083686b3",
+  "changed_lines": 5,
+  "commit_url": "https://github.com/sqlalchemy/sqlalchemy/commit/5e182cc62789d62ecaa24f79da6d8f331791a97f",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "lib/sqlalchemy/ext/declarative/extensions.py"
+  ],
+  "head_sha": "5e182cc62789d62ecaa24f79da6d8f331791a97f",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Change-Id: Iab261b7be121f7c911904d0ddfec33b12411e483",
+  "pr_title": "make flake8 happy",
+  "provenance_method": "forward_commit",
+  "repo": "sqlalchemy/sqlalchemy",
+  "sample_id": "oss_054",
+  "source_commit_sha": "5e182cc62789d62ecaa24f79da6d8f331791a97f",
+  "split": "test"
+}

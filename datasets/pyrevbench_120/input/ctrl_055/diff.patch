@@ -1,0 +1,8 @@
+diff --git a/io/reader.py b/io/reader.py
+--- a/io/reader.py
++++ b/io/reader.py
+@@ -1,2 +1,3 @@
+ def read_txt(path):
+-    return ''
++    fh = open(path, encoding='utf-8')
++    return fh.read()

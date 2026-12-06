@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "command_injection",
+      "category": "SECURITY",
+      "defect_id": "cd3",
+      "description": "Shell invocation with interpolated argument.",
+      "diff_side": "RIGHT",
+      "end_line": 3,
+      "file_path": "ops/archive.py",
+      "is_static_detectable": true,
+      "severity": "HIGH",
+      "start_line": 3
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "command_injection",
+  "repo": "ctrl/cmd-1",
+  "sample_id": "ctrl_009",
+  "split": "dev"
+}

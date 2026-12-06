@@ -1,0 +1,19 @@
+diff --git a/src/urllib3/_collections.py b/src/urllib3/_collections.py
+--- a/src/urllib3/_collections.py
++++ b/src/urllib3/_collections.py
+@@ -91,11 +91,10 @@
+         self.lock = RLock()
+ 
+     def __getitem__(self, key: _KT) -> _VT:
+-        # Move the item to the end of the eviction line. move_to_end() keeps
+-        # the stored key instead of replacing it with the caller's key.
+-        with self.lock:
+-            item = self._container[key]
+-            self._container.move_to_end(key)
++        # Re-insert the item, moving it to the end of the eviction line.
++        with self.lock:
++            item = self._container.pop(key)
++            self._container[key] = item
+             return item
+ 
+     def __setitem__(self, key: _KT, value: _VT) -> None:

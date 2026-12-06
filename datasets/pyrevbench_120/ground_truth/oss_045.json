@@ -1,0 +1,34 @@
+{
+  "defects": [
+    {
+      "bug_family": "maintainability_sim",
+      "category": "MAINTAINABILITY",
+      "defect_id": "d1",
+      "description": "Use a single `with` statement with multiple contexts instead of nested `with` statements",
+      "diff_side": "RIGHT",
+      "end_line": 339,
+      "file_path": "_pytest/logging.py",
+      "is_static_detectable": true,
+      "severity": "LOW",
+      "start_line": 337
+    },
+    {
+      "bug_family": "undefined_name",
+      "category": "FUNCTIONAL",
+      "defect_id": "d2",
+      "description": "Undefined name `capture_log`",
+      "diff_side": "RIGHT",
+      "end_line": 354,
+      "file_path": "_pytest/logging.py",
+      "is_static_detectable": true,
+      "severity": "MEDIUM",
+      "start_line": 354
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "maintainability_sim",
+  "repo": "pytest-dev/pytest",
+  "sample_id": "oss_045",
+  "split": "test"
+}

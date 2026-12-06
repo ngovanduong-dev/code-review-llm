@@ -1,0 +1,19 @@
+{
+  "base_sha": "25e7bcdac543a48562481e3ef477c054b5e3d49f",
+  "changed_lines": 8,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "ingest/rows.py"
+  ],
+  "head_sha": "4ace11cc14d3b9fbae98a63c53dffa5f4b986a33",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Skip invalid rows silently",
+  "pr_title": "Return validation errors",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/maint-drop",
+  "sample_id": "ctrl_049",
+  "source_commit_sha": null,
+  "split": "test"
+}

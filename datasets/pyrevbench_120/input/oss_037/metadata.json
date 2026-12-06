@@ -1,0 +1,19 @@
+{
+  "base_sha": "12564c24acffd633ab811759764fb19c5c8523c1",
+  "changed_lines": 18,
+  "commit_url": "https://github.com/pallets/werkzeug/commit/b945e28aa80035c3c2651156f539d2e0af0fa344",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/werkzeug/wrappers/response.py"
+  ],
+  "head_sha": "b945e28aa80035c3c2651156f539d2e0af0fa344",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "update annotations",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/werkzeug",
+  "sample_id": "oss_037",
+  "source_commit_sha": "b945e28aa80035c3c2651156f539d2e0af0fa344",
+  "split": "test"
+}

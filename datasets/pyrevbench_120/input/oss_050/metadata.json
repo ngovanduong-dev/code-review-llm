@@ -1,0 +1,19 @@
+{
+  "base_sha": "50234b4e670064c42a4c29cb6258115a2079ba4c",
+  "changed_lines": 10,
+  "commit_url": "https://github.com/pytest-dev/pytest/commit/50234b4e670064c42a4c29cb6258115a2079ba4c",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/_pytest/nodeid.py"
+  ],
+  "head_sha": "fc9a7ef678f64d17f1c03b619f3842ea1d127e74",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Return cached node id string in NodeId.__str__ when populated.",
+  "pr_title": "Access cached NodeId string representation",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "pytest-dev/pytest",
+  "sample_id": "oss_050",
+  "source_commit_sha": "50234b4e670064c42a4c29cb6258115a2079ba4c",
+  "split": "test"
+}

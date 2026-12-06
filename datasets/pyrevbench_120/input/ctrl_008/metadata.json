@@ -1,0 +1,19 @@
+{
+  "base_sha": "2fc6b3abf0beb04df501f240f78bdd4d5fce12bb",
+  "changed_lines": 6,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "text/scan.py"
+  ],
+  "head_sha": "f1abfb39077a11da37af07faafbb6a3322949570",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Move re.compile to module level",
+  "pr_title": "Pre-compiled regex outside loop",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-8",
+  "sample_id": "ctrl_008",
+  "source_commit_sha": null,
+  "split": "dev"
+}

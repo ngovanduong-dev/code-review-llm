@@ -1,0 +1,19 @@
+{
+  "base_sha": "1620d82d9223e8e3efa9b4b5969d97277477edbb",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "billing/fmt.py"
+  ],
+  "head_sha": "f3be982fe62630016be4098732aa73066725603f",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Return formatted code",
+  "pr_title": "Format invoice label",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/undef-1",
+  "sample_id": "ctrl_059",
+  "source_commit_sha": null,
+  "split": "test"
+}

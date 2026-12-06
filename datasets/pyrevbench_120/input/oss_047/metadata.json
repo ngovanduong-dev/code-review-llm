@@ -1,0 +1,19 @@
+{
+  "base_sha": "d93ab4b9402eb5a3293662e6f306e29d27e057d1",
+  "changed_lines": 42,
+  "commit_url": "https://github.com/pytest-dev/pytest/commit/70c5da48f70fdbcaa0ae39aca77e22b76d6e87b4",
+  "diff_size_stratum": "MEDIUM",
+  "files": [
+    "src/_pytest/mark/structures.py"
+  ],
+  "head_sha": "70c5da48f70fdbcaa0ae39aca77e22b76d6e87b4",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Answering Bruno's review question: any sequence will do, not just a\nlist. Previously a tuple worked nowhere, and the closest-first MRO walk\nin this branch had quietly started accepting one for inherited class\nmarks only -- so make it consistent across modules",
+  "pr_title": "feat: accept any sequence as pytestmark",
+  "provenance_method": "forward_commit",
+  "repo": "pytest-dev/pytest",
+  "sample_id": "oss_047",
+  "source_commit_sha": "70c5da48f70fdbcaa0ae39aca77e22b76d6e87b4",
+  "split": "test"
+}

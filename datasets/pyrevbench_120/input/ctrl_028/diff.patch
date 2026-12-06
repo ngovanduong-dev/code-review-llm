@@ -1,0 +1,7 @@
+diff --git a/core/types.py b/core/types.py
+--- a/core/types.py
++++ b/core/types.py
+@@ -1,2 +1,2 @@
+-def greet(name):
++def greet(name: str) -> str:
+     return f'hi {name}'

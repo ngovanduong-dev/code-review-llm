@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "star_import_undefined",
+      "category": "FUNCTIONAL",
+      "defect_id": "d1",
+      "description": "`FunctionAuth` may be undefined, or defined from star imports",
+      "diff_side": "RIGHT",
+      "end_line": 53,
+      "file_path": "httpx/__init__.py",
+      "is_static_detectable": true,
+      "severity": "MEDIUM",
+      "start_line": 53
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "star_import_undefined",
+  "repo": "encode/httpx",
+  "sample_id": "oss_026",
+  "split": "test"
+}

@@ -1,0 +1,19 @@
+{
+  "base_sha": "fa156283c7b3bfacf9be38c181dc5427b6c94425",
+  "changed_lines": 9,
+  "commit_url": "https://github.com/pydantic/pydantic/commit/fa156283c7b3bfacf9be38c181dc5427b6c94425",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "pydantic/_internal/_repr.py"
+  ],
+  "head_sha": "704d5d40a5f2fb924b0395ae9556d5a46d560a94",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Render generic arguments in display_as_type for callable annotations.",
+  "pr_title": "Format Callable parameter lists in type representation helper",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "pydantic/pydantic",
+  "sample_id": "oss_016",
+  "source_commit_sha": "fa156283c7b3bfacf9be38c181dc5427b6c94425",
+  "split": "dev"
+}

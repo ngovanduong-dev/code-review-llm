@@ -1,0 +1,10 @@
+diff --git a/core/acc.py b/core/acc.py
+--- a/core/acc.py
++++ b/core/acc.py
+@@ -1,2 +1,4 @@
+-def push(x):
+-    return [x]
++def push(x, items=None):
++    buf = list(items) if items is not None else []
++    buf.append(x)
++    return buf

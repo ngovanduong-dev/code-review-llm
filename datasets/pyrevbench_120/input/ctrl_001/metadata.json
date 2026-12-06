@@ -1,0 +1,19 @@
+{
+  "base_sha": "191d2c7379d2f76bfabfb4dc05034e1c37eed99b",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "db/q.py"
+  ],
+  "head_sha": "9d86b9c5ece10601d6a00900e23373b9cf93f3a8",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Use bound parameters",
+  "pr_title": "Parameterized SQL query",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-1",
+  "sample_id": "ctrl_001",
+  "source_commit_sha": null,
+  "split": "dev"
+}

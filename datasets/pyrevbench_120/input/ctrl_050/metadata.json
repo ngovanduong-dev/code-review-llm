@@ -1,0 +1,19 @@
+{
+  "base_sha": "9ade2ee3de2786228f2faebbac13427948475355",
+  "changed_lines": 6,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "db/ledger.py"
+  ],
+  "head_sha": "ba5d9213993aa2ceef757ef557d62a89d056335b",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Update two account rows",
+  "pr_title": "Transfer ledger funds",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/maint-tx",
+  "sample_id": "ctrl_050",
+  "source_commit_sha": null,
+  "split": "test"
+}

@@ -1,0 +1,19 @@
+{
+  "base_sha": "41aeb3f5c69ca214f2350d0ed40f1ccb126f0f23",
+  "changed_lines": 6,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "auth/ttl.py"
+  ],
+  "head_sha": "6afd3462cff07a2fec73e5c4148784490db28c16",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Use datetime.now(UTC)",
+  "pr_title": "Timezone-aware UTC comparison",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-11",
+  "sample_id": "ctrl_023",
+  "source_commit_sha": null,
+  "split": "test"
+}

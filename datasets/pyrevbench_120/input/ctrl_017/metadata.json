@@ -1,0 +1,19 @@
+{
+  "base_sha": "3aee6255001586f7bb377a7508bc569e98b4da77",
+  "changed_lines": 5,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "files/download.py"
+  ],
+  "head_sha": "682d8a4fdc468189fc7d28a21d6e45c40b1fbf56",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Resolve download path",
+  "pr_title": "Serve uploaded report",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/sec-path",
+  "sample_id": "ctrl_017",
+  "source_commit_sha": null,
+  "split": "dev"
+}

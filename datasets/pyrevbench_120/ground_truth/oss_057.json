@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "response_state_corruption",
+      "category": "FUNCTIONAL",
+      "defect_id": "sd13",
+      "description": "write() does not check whether write_headers replaced the response with a 500, corrupting the wire stream.",
+      "diff_side": "RIGHT",
+      "end_line": 653,
+      "file_path": "tornado/http1connection.py",
+      "is_static_detectable": false,
+      "severity": "HIGH",
+      "start_line": 653
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "response_state_corruption",
+  "repo": "tornadoweb/tornado",
+  "sample_id": "oss_057",
+  "split": "test"
+}

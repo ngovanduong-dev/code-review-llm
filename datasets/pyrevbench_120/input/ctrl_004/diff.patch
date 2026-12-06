@@ -1,0 +1,8 @@
+diff --git a/io/cfg.py b/io/cfg.py
+--- a/io/cfg.py
++++ b/io/cfg.py
+@@ -1,2 +1,3 @@
+ def load(p):
+-    return ''
++    with open(p, encoding='utf-8') as fh:
++        return fh.read()

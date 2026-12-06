@@ -1,0 +1,11 @@
+diff --git a/num/parse.py b/num/parse.py
+--- a/num/parse.py
++++ b/num/parse.py
+@@ -1,2 +1,5 @@
+-def to_int(s):
+-    return int(s)
++def to_int(s: str) -> int | None:
++    try:
++        return int(s)
++    except ValueError:
++        return None

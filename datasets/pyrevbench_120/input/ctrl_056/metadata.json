@@ -1,0 +1,19 @@
+{
+  "base_sha": "8e8e84eaa40d8e8aba59820bcebbbb043994d4d6",
+  "changed_lines": 4,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "web/badge.py"
+  ],
+  "head_sha": "cd6e073284a409680745336d84f54544e12b8332",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Format HTML span",
+  "pr_title": "Render user badge HTML",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/sec-xss",
+  "sample_id": "ctrl_056",
+  "source_commit_sha": null,
+  "split": "test"
+}

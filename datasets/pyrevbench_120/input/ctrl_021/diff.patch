@@ -1,0 +1,8 @@
+diff --git a/auth/guard.py b/auth/guard.py
+--- a/auth/guard.py
++++ b/auth/guard.py
+@@ -1,2 +1,3 @@
+ def require_admin(user):
+-    return bool(user)
++    assert user.is_admin
++    return True

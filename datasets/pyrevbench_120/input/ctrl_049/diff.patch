@@ -1,0 +1,13 @@
+diff --git a/ingest/rows.py b/ingest/rows.py
+--- a/ingest/rows.py
++++ b/ingest/rows.py
+@@ -1,2 +1,8 @@
+ def load_items(raw_items):
+-    return [int(x) for x in raw_items]
++    out = []
++    for x in raw_items:
++        try:
++            out.append(int(x))
++        except ValueError:
++            continue
++    return out

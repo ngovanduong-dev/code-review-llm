@@ -1,0 +1,19 @@
+{
+  "base_sha": "ac0e297ec2d7d78455a7d18ce306996e668c4a85",
+  "changed_lines": 16,
+  "commit_url": "https://github.com/pallets/click/commit/90a2973f85fffc4d8a20effb2bcdff3f394c5e62",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/click/testing.py"
+  ],
+  "head_sha": "90a2973f85fffc4d8a20effb2bcdff3f394c5e62",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": "Closes #2110",
+  "pr_title": "Add `context_settings` parameter to `CliRunner.invoke`",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/click",
+  "sample_id": "oss_008",
+  "source_commit_sha": "90a2973f85fffc4d8a20effb2bcdff3f394c5e62",
+  "split": "dev"
+}

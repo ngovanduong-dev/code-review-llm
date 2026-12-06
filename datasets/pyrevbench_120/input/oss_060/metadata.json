@@ -1,0 +1,19 @@
+{
+  "base_sha": "c284372e2e11639b4554d50bf6d1a5b1750c0df0",
+  "changed_lines": 6,
+  "commit_url": "https://github.com/urllib3/urllib3/commit/c284372e2e11639b4554d50bf6d1a5b1750c0df0",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/urllib3/util/retry.py"
+  ],
+  "head_sha": "ef8b211bc9cc688a7d68242fbfb583f545793293",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Scale backoff_factor by consecutive error count and apply jitter.",
+  "pr_title": "Compute exponential retry backoff value",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "urllib3/urllib3",
+  "sample_id": "oss_060",
+  "source_commit_sha": "c284372e2e11639b4554d50bf6d1a5b1750c0df0",
+  "split": "test"
+}

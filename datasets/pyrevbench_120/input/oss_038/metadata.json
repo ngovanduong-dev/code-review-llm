@@ -1,0 +1,19 @@
+{
+  "base_sha": "6c2eee2c23fefa270fab76e0a1dcd169571c5e85",
+  "changed_lines": 23,
+  "commit_url": "https://github.com/pallets/werkzeug/commit/bf09200ef65bf9f4be5f0222b44e51980b7db6aa",
+  "diff_size_stratum": "MEDIUM",
+  "files": [
+    "src/werkzeug/datastructures/file_storage.py"
+  ],
+  "head_sha": "bf09200ef65bf9f4be5f0222b44e51980b7db6aa",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "open as context manager",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/werkzeug",
+  "sample_id": "oss_038",
+  "source_commit_sha": "bf09200ef65bf9f4be5f0222b44e51980b7db6aa",
+  "split": "test"
+}

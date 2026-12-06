@@ -30,6 +30,7 @@ jobs:
             --mode A_STATIC \
             --max-files 50 \
             --max-diff-lines 5000 \
+            --exclude "datasets/*" \
             --format sarif \
             --output code-review-llm.sarif \
             --db none

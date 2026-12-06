@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "xss_unescaped",
+      "category": "SECURITY",
+      "defect_id": "cd32",
+      "description": "Unescaped user name interpolated into HTML string enables XSS.",
+      "diff_side": "RIGHT",
+      "end_line": 2,
+      "file_path": "web/badge.py",
+      "is_static_detectable": false,
+      "severity": "HIGH",
+      "start_line": 2
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "xss_unescaped",
+  "repo": "ctrl/sec-xss",
+  "sample_id": "ctrl_056",
+  "split": "test"
+}

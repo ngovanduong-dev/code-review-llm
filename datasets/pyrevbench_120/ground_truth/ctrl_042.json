@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "wrong_boolean_logic",
+      "category": "FUNCTIONAL",
+      "defect_id": "cd36",
+      "description": "Dividing pct by 100 removed and validation removed in LARGE diff.",
+      "diff_side": "RIGHT",
+      "end_line": 2,
+      "file_path": "billing/discount.py",
+      "is_static_detectable": false,
+      "severity": "HIGH",
+      "start_line": 2
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "wrong_boolean_logic",
+  "repo": "ctrl/large-sem",
+  "sample_id": "ctrl_042",
+  "split": "test"
+}

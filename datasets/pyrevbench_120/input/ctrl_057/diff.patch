@@ -1,0 +1,8 @@
+diff --git a/cfg/secrets.py b/cfg/secrets.py
+--- a/cfg/secrets.py
++++ b/cfg/secrets.py
+@@ -1,2 +1,3 @@
+ def get_token():
+-    return ''
++    password = 's3cr3t-fallback-password-99'
++    return password

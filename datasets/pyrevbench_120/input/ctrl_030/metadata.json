@@ -1,0 +1,19 @@
+{
+  "base_sha": "80a6c6916a9f4e82caffd40544fe8d2bfe698d6d",
+  "changed_lines": 4,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "pkg/ver.py"
+  ],
+  "head_sha": "6634da2e86fbf9b56b40c1eec30ef9780f98122f",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Sort semver numerically",
+  "pr_title": "Safe numeric version key",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-18",
+  "sample_id": "ctrl_030",
+  "source_commit_sha": null,
+  "split": "test"
+}

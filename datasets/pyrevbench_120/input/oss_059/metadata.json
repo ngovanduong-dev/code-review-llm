@@ -1,0 +1,19 @@
+{
+  "base_sha": "2aa7e9c35234a90a1ce09b84dc7b706a6d604674",
+  "changed_lines": 9,
+  "commit_url": "https://github.com/urllib3/urllib3/commit/2aa7e9c35234a90a1ce09b84dc7b706a6d604674",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/urllib3/_collections.py"
+  ],
+  "head_sha": "5feb993421a48a508bc70c78e745337cc6415265",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Move accessed entry to end of underlying OrderedDict under lock.",
+  "pr_title": "Update eviction order on RecentlyUsedContainer lookup",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "urllib3/urllib3",
+  "sample_id": "oss_059",
+  "source_commit_sha": "2aa7e9c35234a90a1ce09b84dc7b706a6d604674",
+  "split": "test"
+}

@@ -1,0 +1,19 @@
+{
+  "base_sha": "58ac15120fe254886c10d6253667733c83604cb4",
+  "changed_lines": 3,
+  "commit_url": "https://github.com/Textualize/rich/commit/0e952c3cb760168f9e9af626b9a8b2c4d8188f6a",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "rich/file_proxy.py"
+  ],
+  "head_sha": "0e952c3cb760168f9e9af626b9a8b2c4d8188f6a",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "proxy isatty",
+  "provenance_method": "forward_commit",
+  "repo": "Textualize/rich",
+  "sample_id": "oss_002",
+  "source_commit_sha": "0e952c3cb760168f9e9af626b9a8b2c4d8188f6a",
+  "split": "dev"
+}

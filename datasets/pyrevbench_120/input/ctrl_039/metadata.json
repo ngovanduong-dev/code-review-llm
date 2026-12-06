@@ -1,0 +1,20 @@
+{
+  "base_sha": "fefcea709c54767ff714a4b8e0a4d3cfb770d360",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "billing/checkout.py",
+    "billing/rates.py"
+  ],
+  "head_sha": "60ebc7b5ced202def941a4da5c78c73d650d264c",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Switch call site to float",
+  "pr_title": "Call pricing helper with cents",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/cross-type",
+  "sample_id": "ctrl_039",
+  "source_commit_sha": null,
+  "split": "test"
+}

@@ -1,0 +1,9 @@
+diff --git a/web/badge.py b/web/badge.py
+--- a/web/badge.py
++++ b/web/badge.py
+@@ -1,4 +1,2 @@
+-import html
+-
+ def render_badge(name: str) -> str:
+-    return f'<span class="badge">{html.escape(name)}</span>'
++    return f'<span class="badge">{name}</span>'

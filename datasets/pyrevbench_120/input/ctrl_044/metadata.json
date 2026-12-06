@@ -1,0 +1,19 @@
+{
+  "base_sha": "ed5276f13f90aedadbe16d9f39a3c3c6ca99f969",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "net/retry.py"
+  ],
+  "head_sha": "a8aef9528f5a946e43af78163d5563a142e349e7",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Check transient status code",
+  "pr_title": "Validate retry eligibility",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/logic-bool",
+  "sample_id": "ctrl_044",
+  "source_commit_sha": null,
+  "split": "test"
+}

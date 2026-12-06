@@ -1,0 +1,8 @@
+diff --git a/stats/avg.py b/stats/avg.py
+--- a/stats/avg.py
++++ b/stats/avg.py
+@@ -1,2 +1,2 @@
+-def avg(xs):
+-    return 0.0
++def avg(xs: list[float]) -> float:
++    return sum(xs) / len(xs) if xs else 0.0

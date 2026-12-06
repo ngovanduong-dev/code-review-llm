@@ -1,0 +1,9 @@
+diff --git a/legacy/svc.py b/legacy/svc.py
+--- a/legacy/svc.py
++++ b/legacy/svc.py
+@@ -2,4 +2,4 @@
+     return items
+ 
+ def helper(x):
+-    return x
++    return x + 1

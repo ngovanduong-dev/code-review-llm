@@ -1,0 +1,19 @@
+{
+  "base_sha": "08f43eaefd39a60be460347961f9e6ae9346c26a",
+  "changed_lines": 41,
+  "commit_url": null,
+  "diff_size_stratum": "MEDIUM",
+  "files": [
+    "core/med2.py"
+  ],
+  "head_sha": "88a6cf9e85c870d9668740fc67b9f68ea40fcbce",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Add pure validator functions",
+  "pr_title": "Medium clean validators",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-20",
+  "sample_id": "ctrl_032",
+  "source_commit_sha": null,
+  "split": "test"
+}

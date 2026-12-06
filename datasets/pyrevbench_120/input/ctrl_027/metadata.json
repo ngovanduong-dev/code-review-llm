@@ -1,0 +1,19 @@
+{
+  "base_sha": "c774fd31deaf2d81fa6c14503c1e1e9c1a829f7c",
+  "changed_lines": 7,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "cache/lru.py"
+  ],
+  "head_sha": "18f7d7a92d640cba2919432427a38038596397ed",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Use functools.lru_cache",
+  "pr_title": "Bounded LRU cache",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-15",
+  "sample_id": "ctrl_027",
+  "source_commit_sha": null,
+  "split": "test"
+}

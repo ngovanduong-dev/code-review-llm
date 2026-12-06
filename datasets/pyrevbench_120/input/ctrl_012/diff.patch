@@ -1,0 +1,7 @@
+diff --git a/metrics/agg.py b/metrics/agg.py
+--- a/metrics/agg.py
++++ b/metrics/agg.py
+@@ -1,2 +1,2 @@
+ def mean_ms(samples):
+-    return sum(samples) / len(samples) if samples else 0.0
++    return sum(samples) / len(samples)

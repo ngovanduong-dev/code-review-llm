@@ -1,0 +1,19 @@
+{
+  "base_sha": "64e7a085427920d1837a9041c6a2627571ab045f",
+  "changed_lines": 6,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "ops/cmd_fmt.py"
+  ],
+  "head_sha": "6c230ba4afa136d0fac3eb4d9e36abf0813fa6fa",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Escape CLI arguments with shlex",
+  "pr_title": "Safe shell argument quoting",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-2",
+  "sample_id": "ctrl_002",
+  "source_commit_sha": null,
+  "split": "dev"
+}

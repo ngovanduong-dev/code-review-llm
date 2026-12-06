@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "mutable_default",
+      "category": "FUNCTIONAL",
+      "defect_id": "cd9",
+      "description": "Mutable default list persists across calls.",
+      "diff_side": "RIGHT",
+      "end_line": 1,
+      "file_path": "web/routes.py",
+      "is_static_detectable": true,
+      "severity": "HIGH",
+      "start_line": 1
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "mutable_default",
+  "repo": "ctrl/mutdef-1",
+  "sample_id": "ctrl_051",
+  "split": "test"
+}

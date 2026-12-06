@@ -1,0 +1,26 @@
+diff --git a/httpx/_exceptions.py b/httpx/_exceptions.py
+--- a/httpx/_exceptions.py
++++ b/httpx/_exceptions.py
+@@ -331,9 +331,7 @@
+     """
+ 
+     def __init__(self) -> None:
+-        message = (
+-            "Attempted to read or stream content, but the stream has " "been closed."
+-        )
++        message = "Attempted to read or stream content, but the stream has been closed."
+         super().__init__(message)
+ 
+ 
+diff --git a/httpx/_urls.py b/httpx/_urls.py
+--- a/httpx/_urls.py
++++ b/httpx/_urls.py
+@@ -379,7 +379,7 @@
+ 
+         if ":" in userinfo:
+             # Mask any password component.
+-            userinfo = f'{userinfo.split(":")[0]}:[secure]'
++            userinfo = f"{userinfo.split(':')[0]}:[secure]"
+ 
+         authority = "".join(
+             [

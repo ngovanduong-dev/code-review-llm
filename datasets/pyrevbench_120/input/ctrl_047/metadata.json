@@ -1,0 +1,19 @@
+{
+  "base_sha": "bfc087ccb31edf346ae84beb6706bd24d22d95eb",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "pkg/sort.py"
+  ],
+  "head_sha": "2333774f871989c8ef58fc259cb27cd9a4ba8913",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Sort semver strings",
+  "pr_title": "Sort versions numerically",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/logic-sort",
+  "sample_id": "ctrl_047",
+  "source_commit_sha": null,
+  "split": "test"
+}

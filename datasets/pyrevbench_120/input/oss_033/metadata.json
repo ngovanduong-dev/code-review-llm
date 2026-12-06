@@ -1,0 +1,19 @@
+{
+  "base_sha": "0547cd6c5871b3d2e1fa6eaaa9c1f3b5d3a2bd14",
+  "changed_lines": 4,
+  "commit_url": "https://github.com/pallets/jinja/commit/574565b1ef026155006b1129afb2d405e3bc16c3",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/jinja2/_identifier.py"
+  ],
+  "head_sha": "574565b1ef026155006b1129afb2d405e3bc16c3",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "update identifier pattern for Python 3.10",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/jinja",
+  "sample_id": "oss_033",
+  "source_commit_sha": "574565b1ef026155006b1129afb2d405e3bc16c3",
+  "split": "test"
+}

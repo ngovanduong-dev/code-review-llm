@@ -1,0 +1,19 @@
+{
+  "base_sha": "89e6975ad98654dc5e5f3c8f53a50739dd6dfd03",
+  "changed_lines": 17,
+  "commit_url": "https://github.com/pallets/werkzeug/commit/4f03444db604edec0e818182fe6988b72d943a8e",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/werkzeug/datastructures/accept.py"
+  ],
+  "head_sha": "4f03444db604edec0e818182fe6988b72d943a8e",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "improve `MIMEAccept` performance",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/werkzeug",
+  "sample_id": "oss_013",
+  "source_commit_sha": "4f03444db604edec0e818182fe6988b72d943a8e",
+  "split": "dev"
+}

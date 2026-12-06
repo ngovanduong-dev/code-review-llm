@@ -1,0 +1,19 @@
+{
+  "base_sha": "8cb80e03a69ba24fd0a6b84005faaaafc75af821",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "tests/test_math.py"
+  ],
+  "head_sha": "f1d5189140f12c9a8c87b42dd696b27c424d4984",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Assert result in unit test",
+  "pr_title": "Test assertion in test file",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-6",
+  "sample_id": "ctrl_006",
+  "source_commit_sha": null,
+  "split": "dev"
+}

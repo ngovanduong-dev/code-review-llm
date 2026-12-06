@@ -1,0 +1,19 @@
+{
+  "base_sha": "40507167b08d48088d643c1bbbc770a2a213f07a",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "legacy/svc.py"
+  ],
+  "head_sha": "33c1ebd8fc066fb1f9a0af217208427fb1fbb9c7",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Modify unrelated helper only",
+  "pr_title": "Pre-existing legacy function untouched",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-7",
+  "sample_id": "ctrl_007",
+  "source_commit_sha": null,
+  "split": "dev"
+}

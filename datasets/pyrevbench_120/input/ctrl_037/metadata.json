@@ -1,0 +1,19 @@
+{
+  "base_sha": "d7a31b191e5c19adaf1c55d6997ea48c3eef483d",
+  "changed_lines": 7,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "num/parse.py"
+  ],
+  "head_sha": "044536a99a5d28d7a6ad27654fb5de16b7fd0f80",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Catch ValueError cleanly",
+  "pr_title": "Specific exception handling",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-9",
+  "sample_id": "ctrl_037",
+  "source_commit_sha": null,
+  "split": "test"
+}

@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "undefined_name",
+      "category": "FUNCTIONAL",
+      "defect_id": "cd15",
+      "description": "Reference to undefined variable prefix.",
+      "diff_side": "RIGHT",
+      "end_line": 2,
+      "file_path": "billing/fmt.py",
+      "is_static_detectable": true,
+      "severity": "HIGH",
+      "start_line": 2
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "undefined_name",
+  "repo": "ctrl/undef-1",
+  "sample_id": "ctrl_059",
+  "split": "test"
+}

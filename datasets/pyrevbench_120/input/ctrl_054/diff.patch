@@ -1,0 +1,12 @@
+diff --git a/logs/filter.py b/logs/filter.py
+--- a/logs/filter.py
++++ b/logs/filter.py
+@@ -1,2 +1,7 @@
++import re
+ def count_errors(lines):
+-    return 0
++    count = 0
++    for ln in lines:
++        if re.compile(r'^ERR').search(ln):
++            count += 1
++    return count

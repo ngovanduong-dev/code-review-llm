@@ -1,0 +1,8 @@
+diff --git a/cfg/loader.py b/cfg/loader.py
+--- a/cfg/loader.py
++++ b/cfg/loader.py
+@@ -1,2 +1,3 @@
++import yaml
+ def parse_cfg(raw):
+-    return {}
++    return yaml.load(raw, Loader=yaml.Loader)

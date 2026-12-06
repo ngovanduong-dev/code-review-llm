@@ -1,0 +1,19 @@
+{
+  "base_sha": "4a8d4c202965f162685ed00d7b0b7e2f30f8a8ca",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "auth/hash.py"
+  ],
+  "head_sha": "b244232baa381c53eb3e3210b388d04f10a3550a",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Hash session token",
+  "pr_title": "Digest cache key",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/crypto-1",
+  "sample_id": "ctrl_040",
+  "source_commit_sha": null,
+  "split": "test"
+}

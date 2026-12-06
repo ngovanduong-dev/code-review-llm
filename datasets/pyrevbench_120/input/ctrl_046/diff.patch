@@ -1,0 +1,7 @@
+diff --git a/hooks/parse.py b/hooks/parse.py
+--- a/hooks/parse.py
++++ b/hooks/parse.py
+@@ -1,2 +1,2 @@
+ def get_repo(payload: dict) -> str:
+-    return str((payload.get('repository') or {}).get('full_name') or '')
++    return str(payload['repository']['full_name'])

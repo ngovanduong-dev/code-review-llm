@@ -1,0 +1,19 @@
+{
+  "base_sha": "8883fd900057ee65f553586389ecd70269f05e04",
+  "changed_lines": 15,
+  "commit_url": "https://github.com/urllib3/urllib3/commit/96449eb1ac8cfca8fb9605b8bbff7a5fe0081dd2",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/urllib3/connection.py"
+  ],
+  "head_sha": "96449eb1ac8cfca8fb9605b8bbff7a5fe0081dd2",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Replace stray CR/LF/NUL with SP and trim response header values (#5177)",
+  "provenance_method": "forward_commit",
+  "repo": "urllib3/urllib3",
+  "sample_id": "oss_020",
+  "source_commit_sha": "96449eb1ac8cfca8fb9605b8bbff7a5fe0081dd2",
+  "split": "dev"
+}

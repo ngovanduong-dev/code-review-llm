@@ -1,0 +1,19 @@
+{
+  "base_sha": "1805ee0d22f96e2b29f0500dd3076e10020004bf",
+  "changed_lines": 4,
+  "commit_url": "https://github.com/encode/httpx/commit/2ea2286db4da3ba6d318e617ac03217225e9f962",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "httpx/_config.py"
+  ],
+  "head_sha": "2ea2286db4da3ba6d318e617ac03217225e9f962",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Import ssl on demand (#3401)",
+  "provenance_method": "forward_commit",
+  "repo": "encode/httpx",
+  "sample_id": "oss_024",
+  "source_commit_sha": "2ea2286db4da3ba6d318e617ac03217225e9f962",
+  "split": "test"
+}

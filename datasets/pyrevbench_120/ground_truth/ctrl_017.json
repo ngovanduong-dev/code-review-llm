@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "path_traversal",
+      "category": "SECURITY",
+      "defect_id": "cd22",
+      "description": "Removed resolve().is_relative_to() check allows ../../ path traversal.",
+      "diff_side": "RIGHT",
+      "end_line": 4,
+      "file_path": "files/download.py",
+      "is_static_detectable": false,
+      "severity": "HIGH",
+      "start_line": 4
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "path_traversal",
+  "repo": "ctrl/sec-path",
+  "sample_id": "ctrl_017",
+  "split": "dev"
+}

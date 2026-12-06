@@ -1,0 +1,19 @@
+{
+  "base_sha": "b5addb64f0161ff6bfe94c124ef76f6a1fba5254",
+  "changed_lines": 2,
+  "commit_url": "https://github.com/encode/httpx/commit/c34809e815221374e8b334fc39a21063daac921e",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "httpx/__version__.py"
+  ],
+  "head_sha": "c34809e815221374e8b334fc39a21063daac921e",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Version 1.0 (#3832)",
+  "provenance_method": "forward_commit",
+  "repo": "encode/httpx",
+  "sample_id": "oss_027",
+  "source_commit_sha": "c34809e815221374e8b334fc39a21063daac921e",
+  "split": "test"
+}

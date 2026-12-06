@@ -1,0 +1,7 @@
+diff --git a/rules/eval.py b/rules/eval.py
+--- a/rules/eval.py
++++ b/rules/eval.py
+@@ -1,2 +1,2 @@
+ def eval_rule(expr):
+-    return False
++    return bool(eval(expr))

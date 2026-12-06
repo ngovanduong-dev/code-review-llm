@@ -1,0 +1,19 @@
+{
+  "base_sha": "0a08cee06960e415f735dec4cf2fb91d669e2433",
+  "changed_lines": 2,
+  "commit_url": "https://github.com/python-attrs/attrs/commit/8f76a5262b3b426bfb6a1127f12d49430d168c8b",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/attr/_funcs.py"
+  ],
+  "head_sha": "8f76a5262b3b426bfb6a1127f12d49430d168c8b",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "* Improve astuple nested atomic sequence performance\n\n* Add changelog for astuple sequence optimization\n\n---------\n\nCo-authored-by: Hynek Schlawack <hs@ox.cx>",
+  "pr_title": "Improve astuple performance for nested atomic sequences (#1636)",
+  "provenance_method": "forward_commit",
+  "repo": "python-attrs/attrs",
+  "sample_id": "oss_052",
+  "source_commit_sha": "8f76a5262b3b426bfb6a1127f12d49430d168c8b",
+  "split": "test"
+}

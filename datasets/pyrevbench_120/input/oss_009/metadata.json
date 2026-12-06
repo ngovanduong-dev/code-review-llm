@@ -1,0 +1,19 @@
+{
+  "base_sha": "ebcbef923d3b9f118d1f21fd3d21645b52099e87",
+  "changed_lines": 12,
+  "commit_url": "https://github.com/pallets/click/commit/9bd66b397fd85f11330afd19ab72390616b2bf48",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "click/exceptions.py"
+  ],
+  "head_sha": "9bd66b397fd85f11330afd19ab72390616b2bf48",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Fixed unicode behavior for exceptions",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/click",
+  "sample_id": "oss_009",
+  "source_commit_sha": "9bd66b397fd85f11330afd19ab72390616b2bf48",
+  "split": "dev"
+}

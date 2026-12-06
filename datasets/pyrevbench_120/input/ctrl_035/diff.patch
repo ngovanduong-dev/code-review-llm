@@ -1,0 +1,10 @@
+diff --git a/net/tls_ok.py b/net/tls_ok.py
+--- a/net/tls_ok.py
++++ b/net/tls_ok.py
+@@ -1,2 +1,4 @@
+-def fetch(u):
+-    return u
++import httpx
++
++def fetch(url: str) -> int:
++    return httpx.get(url, verify=True, timeout=5.0).status_code

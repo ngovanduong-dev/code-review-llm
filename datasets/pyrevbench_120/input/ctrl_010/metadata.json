@@ -1,0 +1,19 @@
+{
+  "base_sha": "f9c6a8db2e63e888e2df7a879d974f65f4bd9898",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "cfg/loader.py"
+  ],
+  "head_sha": "f99ef8daa1960208da9c7d2687b247c00c2a555c",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Parse config payload",
+  "pr_title": "Load YAML config",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/deser-1",
+  "sample_id": "ctrl_010",
+  "source_commit_sha": null,
+  "split": "dev"
+}

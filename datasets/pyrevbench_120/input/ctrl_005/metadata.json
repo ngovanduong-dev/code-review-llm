@@ -1,0 +1,19 @@
+{
+  "base_sha": "03da5cd6d6d40eebb063ac3871ad8fbc29b025ba",
+  "changed_lines": 4,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "cfg/parse.py"
+  ],
+  "head_sha": "57b23a7f4e31edab7e938eb09d51270a0e77141e",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Use yaml.safe_load",
+  "pr_title": "Safe YAML load",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-5",
+  "sample_id": "ctrl_005",
+  "source_commit_sha": null,
+  "split": "dev"
+}

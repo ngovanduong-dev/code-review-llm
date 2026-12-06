@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "insecure_random",
+      "category": "SECURITY",
+      "defect_id": "d1",
+      "description": "Standard pseudo-random generators are not suitable for security/cryptographic purposes.",
+      "diff_side": "RIGHT",
+      "end_line": 22,
+      "file_path": "rich/style.py",
+      "is_static_detectable": true,
+      "severity": "LOW",
+      "start_line": 22
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "insecure_random",
+  "repo": "Textualize/rich",
+  "sample_id": "oss_021",
+  "split": "test"
+}

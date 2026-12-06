@@ -1,0 +1,20 @@
+{
+  "base_sha": "1d49747264554dee31f5627d4249d09aaaeced39",
+  "changed_lines": 8,
+  "commit_url": "https://github.com/pallets/flask/commit/8285adf5a4f572dbf7a0a3b8f3a96ca0b19c50a4",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/flask/cli.py",
+    "src/flask/json/provider.py"
+  ],
+  "head_sha": "8285adf5a4f572dbf7a0a3b8f3a96ca0b19c50a4",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "update dev dependencies",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/flask",
+  "sample_id": "oss_030",
+  "source_commit_sha": "8285adf5a4f572dbf7a0a3b8f3a96ca0b19c50a4",
+  "split": "test"
+}

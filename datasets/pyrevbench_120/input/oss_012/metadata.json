@@ -1,0 +1,19 @@
+{
+  "base_sha": "eaa4f58181d0a1b18fb6336d72405e3eec9cfc17",
+  "changed_lines": 20,
+  "commit_url": "https://github.com/pallets/werkzeug/commit/0d35bad79a9fe713cca19be480286e203adfa499",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/werkzeug/exceptions.py"
+  ],
+  "head_sha": "0d35bad79a9fe713cca19be480286e203adfa499",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": "Flask uses this to detect base exception handler",
+  "pr_title": "base `HTTPException.code` is `None`",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/werkzeug",
+  "sample_id": "oss_012",
+  "source_commit_sha": "0d35bad79a9fe713cca19be480286e203adfa499",
+  "split": "dev"
+}

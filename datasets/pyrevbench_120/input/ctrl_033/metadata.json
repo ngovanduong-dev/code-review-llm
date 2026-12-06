@@ -1,0 +1,19 @@
+{
+  "base_sha": "82950548de51357d24445542d2709ad6af796211",
+  "changed_lines": 90,
+  "commit_url": null,
+  "diff_size_stratum": "LARGE",
+  "files": [
+    "core/large1.py"
+  ],
+  "head_sha": "7f3c11c6ab42c3af22a87870118ffb879c620420",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Add immutable lookup constants",
+  "pr_title": "Large clean constants",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-21",
+  "sample_id": "ctrl_033",
+  "source_commit_sha": null,
+  "split": "test"
+}

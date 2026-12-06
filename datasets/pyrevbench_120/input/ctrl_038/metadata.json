@@ -1,0 +1,19 @@
+{
+  "base_sha": "272a9ae32392a979576fdd517666581b49d18029",
+  "changed_lines": 4,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "utils/names.py"
+  ],
+  "head_sha": "84833c19391b35df23ff5e411112df23ac3a856a",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Use built-in name list",
+  "pr_title": "Rename loop accumulator",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/conv-shadow",
+  "sample_id": "ctrl_038",
+  "source_commit_sha": null,
+  "split": "test"
+}

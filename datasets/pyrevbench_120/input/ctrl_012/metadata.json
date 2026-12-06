@@ -1,0 +1,19 @@
+{
+  "base_sha": "af6958125244732cfea467178f973e488b4ea2d6",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "metrics/agg.py"
+  ],
+  "head_sha": "0770ef5297f8e280d88035f1bae1793882b83a79",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Calculate mean duration",
+  "pr_title": "Compute average latency",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/logic-div0",
+  "sample_id": "ctrl_012",
+  "source_commit_sha": null,
+  "split": "dev"
+}

@@ -1,0 +1,19 @@
+{
+  "base_sha": "a128119a933222edb33c48f3b5a7476e81cdecdb",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "svc/profile.py"
+  ],
+  "head_sha": "37a01cb0af3025de8109de456dc2397f71e96a27",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Lowercase profile email",
+  "pr_title": "Read optional user email",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/logic-none",
+  "sample_id": "ctrl_013",
+  "source_commit_sha": null,
+  "split": "dev"
+}

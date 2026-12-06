@@ -1,0 +1,19 @@
+{
+  "base_sha": "0aa8657061640f1942482ed276a9a4e10e1adf8f",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "api/offset.py"
+  ],
+  "head_sha": "f234bf02f82657906255a2b888a6e27464a44a7c",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Convert 1-based page to offset",
+  "pr_title": "Build page offset",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/logic-dup",
+  "sample_id": "ctrl_045",
+  "source_commit_sha": null,
+  "split": "test"
+}

@@ -1,0 +1,14 @@
+diff --git a/pydantic/_internal/_signature.py b/pydantic/_internal/_signature.py
+--- a/pydantic/_internal/_signature.py
++++ b/pydantic/_internal/_signature.py
+@@ -157,8 +157,8 @@
+             # else start from var_kw
+             var_kw_name = var_kw.name
+ 
+-        # generate a name that's definitely unique (parameters can be named after an alias)
+-        while var_kw_name in fields or var_kw_name in merged_params:
++        # generate a name that's definitely unique
++        while var_kw_name in fields:
+             var_kw_name += '_'
+         merged_params[var_kw_name] = var_kw.replace(name=var_kw_name)
+ 

@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "unchecked_index_error",
+      "category": "FUNCTIONAL",
+      "defect_id": "sd8",
+      "description": "Indexing exc.args[0] raises IndexError when CollectError is constructed without positional arguments.",
+      "diff_side": "RIGHT",
+      "end_line": 547,
+      "file_path": "src/_pytest/nodes.py",
+      "is_static_detectable": false,
+      "severity": "HIGH",
+      "start_line": 546
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "unchecked_index_error",
+  "repo": "pytest-dev/pytest",
+  "sample_id": "oss_049",
+  "split": "test"
+}

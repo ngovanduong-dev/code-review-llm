@@ -1,0 +1,15 @@
+diff --git a/lib/sqlalchemy/ext/declarative/extensions.py b/lib/sqlalchemy/ext/declarative/extensions.py
+--- a/lib/sqlalchemy/ext/declarative/extensions.py
++++ b/lib/sqlalchemy/ext/declarative/extensions.py
+@@ -441,8 +441,9 @@
+         :param bind: :class:`_engine.Engine` or :class:`_engine.Connection`
+          instance
+ 
+-         .. versionchanged:: 2.0.16 a :class:`_engine.Connection` is also
+-         accepted.
++         .. versionchanged::
++
++            2.0.16 a :class:`_engine.Connection` is also accepted.
+ 
+         :param \**reflect_kw: additional keyword arguments passed to
+          :meth:`_schema.MetaData.reflect`, such as

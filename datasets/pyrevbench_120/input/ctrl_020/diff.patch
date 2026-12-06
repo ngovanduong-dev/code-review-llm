@@ -1,0 +1,8 @@
+diff --git a/net/hook.py b/net/hook.py
+--- a/net/hook.py
++++ b/net/hook.py
+@@ -1,2 +1,3 @@
++import httpx
+ def post_hook(url):
+-    return 200
++    return httpx.get(url, verify=False).status_code

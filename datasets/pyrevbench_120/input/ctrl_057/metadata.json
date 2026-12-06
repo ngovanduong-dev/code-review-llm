@@ -1,0 +1,19 @@
+{
+  "base_sha": "2340c32c03c475f0aa100cc6888974dc2fead6e7",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "cfg/secrets.py"
+  ],
+  "head_sha": "a743215a8f9e2aaec07d048fbe253710cf73da99",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Default service credential",
+  "pr_title": "Add fallback password",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/secret-1",
+  "sample_id": "ctrl_057",
+  "source_commit_sha": null,
+  "split": "test"
+}

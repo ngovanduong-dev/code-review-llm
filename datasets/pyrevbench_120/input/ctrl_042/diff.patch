@@ -1,0 +1,95 @@
+diff --git a/billing/discount.py b/billing/discount.py
+--- a/billing/discount.py
++++ b/billing/discount.py
+@@ -1,4 +1,88 @@
+ def apply_discount(price: float, pct: float) -> float:
+-    if pct < 0 or pct > 100:
+-        raise ValueError('bad pct')
+-    return price * (1.0 - pct / 100.0)
++    return price * (1.0 - pct)
++
++TIER_1 = 1
++TIER_2 = 2
++TIER_3 = 3
++TIER_4 = 4
++TIER_5 = 5
++TIER_6 = 6
++TIER_7 = 7
++TIER_8 = 8
++TIER_9 = 9
++TIER_10 = 10
++TIER_11 = 11
++TIER_12 = 12
++TIER_13 = 13
++TIER_14 = 14
++TIER_15 = 15
++TIER_16 = 16
++TIER_17 = 17
++TIER_18 = 18
++TIER_19 = 19
++TIER_20 = 20
++TIER_21 = 21
++TIER_22 = 22
++TIER_23 = 23
++TIER_24 = 24
++TIER_25 = 25
++TIER_26 = 26
++TIER_27 = 27
++TIER_28 = 28
++TIER_29 = 29
++TIER_30 = 30
++TIER_31 = 31
++TIER_32 = 32
++TIER_33 = 33
++TIER_34 = 34
++TIER_35 = 35
++TIER_36 = 36
++TIER_37 = 37
++TIER_38 = 38
++TIER_39 = 39
++TIER_40 = 40
++TIER_41 = 41
++TIER_42 = 42
++TIER_43 = 43
++TIER_44 = 44
++TIER_45 = 45
++TIER_46 = 46
++TIER_47 = 47
++TIER_48 = 48
++TIER_49 = 49
++TIER_50 = 50
++TIER_51 = 51
++TIER_52 = 52
++TIER_53 = 53
++TIER_54 = 54
++TIER_55 = 55
++TIER_56 = 56
++TIER_57 = 57
++TIER_58 = 58
++TIER_59 = 59
++TIER_60 = 60
++TIER_61 = 61
++TIER_62 = 62
++TIER_63 = 63
++TIER_64 = 64
++TIER_65 = 65
++TIER_66 = 66
++TIER_67 = 67
++TIER_68 = 68
++TIER_69 = 69
++TIER_70 = 70
++TIER_71 = 71
++TIER_72 = 72
++TIER_73 = 73
++TIER_74 = 74
++TIER_75 = 75
++TIER_76 = 76
++TIER_77 = 77
++TIER_78 = 78
++TIER_79 = 79
++TIER_80 = 80
++TIER_81 = 81
++TIER_82 = 82
++TIER_83 = 83
++TIER_84 = 84
++TIER_85 = 85

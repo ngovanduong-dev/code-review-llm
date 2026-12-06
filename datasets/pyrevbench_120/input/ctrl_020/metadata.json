@@ -1,0 +1,19 @@
+{
+  "base_sha": "7a0e0d7481c47d0329f5d5dacb649d909e74f5ad",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "net/hook.py"
+  ],
+  "head_sha": "5ff0ed3ff204290dff25f57e228fc65871aa3587",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Send HTTP callback",
+  "pr_title": "Fetch webhook callback",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/tls-1",
+  "sample_id": "ctrl_020",
+  "source_commit_sha": null,
+  "split": "dev"
+}

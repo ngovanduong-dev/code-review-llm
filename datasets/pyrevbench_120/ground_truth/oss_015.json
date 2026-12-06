@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "proxy_protocol_check",
+      "category": "FUNCTIONAL",
+      "defect_id": "sd4",
+      "description": "Checking only isinstance(fp, _SupportsRead) fails for __getattr__-based file proxy wrappers.",
+      "diff_side": "RIGHT",
+      "end_line": 239,
+      "file_path": "src/requests/models.py",
+      "is_static_detectable": false,
+      "severity": "MEDIUM",
+      "start_line": 239
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "proxy_protocol_check",
+  "repo": "psf/requests",
+  "sample_id": "oss_015",
+  "split": "dev"
+}

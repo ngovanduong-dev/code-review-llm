@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "maintainability_sim",
+      "category": "MAINTAINABILITY",
+      "defect_id": "d1",
+      "description": "Use ternary operator `out = [left] if not sep else [left, right]` instead of `if`-`else`-block",
+      "diff_side": "RIGHT",
+      "end_line": 252,
+      "file_path": "src/werkzeug/datastructures/accept.py",
+      "is_static_detectable": true,
+      "severity": "LOW",
+      "start_line": 249
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "maintainability_sim",
+  "repo": "pallets/werkzeug",
+  "sample_id": "oss_013",
+  "split": "dev"
+}

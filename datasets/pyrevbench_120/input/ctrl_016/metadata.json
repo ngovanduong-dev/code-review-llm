@@ -1,0 +1,19 @@
+{
+  "base_sha": "9dd22db5140408f5489237be9463f5e32a403627",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "auth/middleware.py"
+  ],
+  "head_sha": "fbe7b61b79648d4c98a1e2b5bbf8cf6268b88f44",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Permit public status endpoint",
+  "pr_title": "Allow health check bypass",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/sec-auth",
+  "sample_id": "ctrl_016",
+  "source_commit_sha": null,
+  "split": "dev"
+}

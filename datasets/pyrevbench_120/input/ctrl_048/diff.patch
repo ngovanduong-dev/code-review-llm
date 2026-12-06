@@ -1,0 +1,10 @@
+diff --git a/auth/expiry.py b/auth/expiry.py
+--- a/auth/expiry.py
++++ b/auth/expiry.py
+@@ -1,4 +1,4 @@
+-from datetime import UTC, datetime
++from datetime import datetime
+ 
+ def is_expired(exp: datetime) -> bool:
+-    return exp <= datetime.now(UTC)
++    return exp <= datetime.now()

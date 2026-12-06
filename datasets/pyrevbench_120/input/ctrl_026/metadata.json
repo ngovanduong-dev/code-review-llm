@@ -1,0 +1,19 @@
+{
+  "base_sha": "b96318ccd65395508183b102bb4150627a2348da",
+  "changed_lines": 6,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "fs/safe.py"
+  ],
+  "head_sha": "51d5b849bd7b2e5ba916101d30fefb7dc1b39977",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Enforce is_relative_to",
+  "pr_title": "Safe path containment check",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-14",
+  "sample_id": "ctrl_026",
+  "source_commit_sha": null,
+  "split": "test"
+}

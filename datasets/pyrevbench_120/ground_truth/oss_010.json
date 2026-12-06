@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "ipv6_host_parsing",
+      "category": "FUNCTIONAL",
+      "defect_id": "sd1",
+      "description": "Splitting ctx.request.host with partition(':') truncates bracketed IPv6 hosts such as [::1]:5000.",
+      "diff_side": "RIGHT",
+      "end_line": 180,
+      "file_path": "src/flask/testing.py",
+      "is_static_detectable": false,
+      "severity": "MEDIUM",
+      "start_line": 180
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "ipv6_host_parsing",
+  "repo": "pallets/flask",
+  "sample_id": "oss_010",
+  "split": "dev"
+}

@@ -1,0 +1,8 @@
+diff --git a/net/fetch.py b/net/fetch.py
+--- a/net/fetch.py
++++ b/net/fetch.py
+@@ -1,2 +1,3 @@
++import urllib.request
+ def fetch_url(url):
+-    return b''
++    return urllib.request.urlopen(url).read()

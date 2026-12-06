@@ -1,0 +1,19 @@
+{
+  "base_sha": "07349b90710a394d89c2d2d78a232f0e61ba40da",
+  "changed_lines": 3,
+  "commit_url": "https://github.com/pydantic/pydantic/commit/9895381aa55eb2a1e74079f0b4fb745d1ea12d12",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "pydantic/root_model.py"
+  ],
+  "head_sha": "9895381aa55eb2a1e74079f0b4fb745d1ea12d12",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Respect `repr=False` on the `root` field of `RootModel` (#14225)",
+  "provenance_method": "forward_commit",
+  "repo": "pydantic/pydantic",
+  "sample_id": "oss_044",
+  "source_commit_sha": "9895381aa55eb2a1e74079f0b4fb745d1ea12d12",
+  "split": "test"
+}

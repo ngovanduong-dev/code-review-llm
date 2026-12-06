@@ -1,0 +1,34 @@
+diff --git a/src/jinja2/idtracking.py b/src/jinja2/idtracking.py
+--- a/src/jinja2/idtracking.py
++++ b/src/jinja2/idtracking.py
+@@ -121,20 +121,23 @@
+             self._define_ref(name, load=(VAR_LOAD_RESOLVE, name))
+ 
+     def branch_update(self, branch_symbols: t.Sequence["Symbols"]) -> None:
+-        stores: t.Set[str] = set()
+-
++        stores: t.Dict[str, int] = {}
+         for branch in branch_symbols:
+-            stores.update(branch.stores)
+-
+-        stores.difference_update(self.stores)
++            for target in branch.stores:
++                if target in self.stores:
++                    continue
++                stores[target] = stores.get(target, 0) + 1
+ 
+         for sym in branch_symbols:
+             self.refs.update(sym.refs)
+             self.loads.update(sym.loads)
+             self.stores.update(sym.stores)
+ 
+-        for name in stores:
+-            target = self.find_ref(name)
++        for name, branch_count in stores.items():
++            if branch_count == len(branch_symbols):
++                continue
++
++            target = self.find_ref(name)  # type: ignore
+             assert target is not None, "should not happen"
+ 
+             if self.parent is not None:
