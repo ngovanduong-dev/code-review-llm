@@ -1,0 +1,19 @@
+{
+  "base_sha": "7199b6fb3bba2e52b43a6e65c6a65c0d887e8c3f",
+  "changed_lines": 1,
+  "commit_url": "https://github.com/Textualize/rich/commit/f5e45bf9947cf2b3b4ef7d4ee4e43d047e805c3c",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "rich/pretty.py"
+  ],
+  "head_sha": "f5e45bf9947cf2b3b4ef7d4ee4e43d047e805c3c",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "type fix",
+  "provenance_method": "forward_commit",
+  "repo": "Textualize/rich",
+  "sample_id": "oss_022",
+  "source_commit_sha": "f5e45bf9947cf2b3b4ef7d4ee4e43d047e805c3c",
+  "split": "test"
+}

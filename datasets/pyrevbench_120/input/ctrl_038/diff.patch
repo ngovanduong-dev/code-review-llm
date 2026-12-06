@@ -1,0 +1,9 @@
+diff --git a/utils/names.py b/utils/names.py
+--- a/utils/names.py
++++ b/utils/names.py
+@@ -1,3 +1,3 @@
+ def collect_ids(items):
+-    out = [x['id'] for x in items]
+-    return out
++    list = [x['id'] for x in items]
++    return list

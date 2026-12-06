@@ -1,0 +1,19 @@
+{
+  "base_sha": "3ded0f88d9b66e27ca4252c45fd412a8cdfa04b0",
+  "changed_lines": 6,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "net/tls_ok.py"
+  ],
+  "head_sha": "9869b7b92900f3913fed8b62f09d90ddf325dacd",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Explicit verify=True",
+  "pr_title": "TLS verification enabled",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-23",
+  "sample_id": "ctrl_035",
+  "source_commit_sha": null,
+  "split": "test"
+}

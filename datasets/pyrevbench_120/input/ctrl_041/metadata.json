@@ -1,0 +1,19 @@
+{
+  "base_sha": "c4f61e461b5225a0d15a1a6bdf77e172e39701e8",
+  "changed_lines": 5,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "net/port.py"
+  ],
+  "head_sha": "b4e6b65f997f948ecd3a39084645478c771960a6",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Handle invalid port string",
+  "pr_title": "Parse port number",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/except-1",
+  "sample_id": "ctrl_041",
+  "source_commit_sha": null,
+  "split": "test"
+}

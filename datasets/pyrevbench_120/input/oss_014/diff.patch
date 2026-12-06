@@ -1,0 +1,12 @@
+diff --git a/src/werkzeug/sansio/utils.py b/src/werkzeug/sansio/utils.py
+--- a/src/werkzeug/sansio/utils.py
++++ b/src/werkzeug/sansio/utils.py
+@@ -233,7 +233,7 @@
+         return 0
+ 
+ 
+-if not t.TYPE_CHECKING:
++if t.TYPE_CHECKING:
+ 
+     def __getattr__(name: str) -> t.Any:
+         import warnings

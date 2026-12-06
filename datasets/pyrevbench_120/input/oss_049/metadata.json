@@ -1,0 +1,19 @@
+{
+  "base_sha": "dcd0e636b4ce69021a9f607b060ea0056c339fd2",
+  "changed_lines": 3,
+  "commit_url": "https://github.com/pytest-dev/pytest/commit/dcd0e636b4ce69021a9f607b060ea0056c339fd2",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/_pytest/nodes.py"
+  ],
+  "head_sha": "bc14038c406563b18a03e15453a10b9eee969e42",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Render concise collector error output when fulltrace is disabled.",
+  "pr_title": "Format CollectError message in Collector.repr_failure",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "pytest-dev/pytest",
+  "sample_id": "oss_049",
+  "source_commit_sha": "dcd0e636b4ce69021a9f607b060ea0056c339fd2",
+  "split": "test"
+}

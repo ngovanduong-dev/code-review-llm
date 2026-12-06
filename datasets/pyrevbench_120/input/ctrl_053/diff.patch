@@ -1,0 +1,10 @@
+diff --git a/svc/cache.py b/svc/cache.py
+--- a/svc/cache.py
++++ b/svc/cache.py
+@@ -1,2 +1,5 @@
++_CACHE = {}
+ def get_invoice(store, inv_id):
+-    return store.get(inv_id)
++    if inv_id not in _CACHE:
++        _CACHE[inv_id] = store.get(inv_id)
++    return _CACHE[inv_id]

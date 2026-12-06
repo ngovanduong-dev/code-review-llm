@@ -1,0 +1,19 @@
+{
+  "base_sha": "8379e7af4f34691c83aa938c8a4054121d880c2f",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "db/orders.py"
+  ],
+  "head_sha": "55ebc086f919c92f3cb8036025fd015607914ad1",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Lookup orders for customer",
+  "pr_title": "Batch order lookup",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/sql-2",
+  "sample_id": "ctrl_019",
+  "source_commit_sha": null,
+  "split": "dev"
+}

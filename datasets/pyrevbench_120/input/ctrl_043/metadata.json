@@ -1,0 +1,19 @@
+{
+  "base_sha": "b8ffa2677c537e71741168b2bdc89a1454a5e0db",
+  "changed_lines": 90,
+  "commit_url": null,
+  "diff_size_stratum": "LARGE",
+  "files": [
+    "export/batch.py"
+  ],
+  "head_sha": "9427ae951b8c0b1a1266fa9bdbd5dc9e3401b71b",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Export records and pad module",
+  "pr_title": "Add batch exporter",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/large-static",
+  "sample_id": "ctrl_043",
+  "source_commit_sha": null,
+  "split": "test"
+}

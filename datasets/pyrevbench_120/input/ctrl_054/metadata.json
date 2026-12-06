@@ -1,0 +1,19 @@
+{
+  "base_sha": "fa6b75f1952ddb1f5de008b9808deb17c137c34c",
+  "changed_lines": 7,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "logs/filter.py"
+  ],
+  "head_sha": "d85fc8f750cae9a501611c95292738e89c39d876",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Compile pattern per line",
+  "pr_title": "Count matching log lines",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/regex-1",
+  "sample_id": "ctrl_054",
+  "source_commit_sha": null,
+  "split": "test"
+}

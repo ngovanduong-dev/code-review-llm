@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "incorrect_sort_key",
+      "category": "FUNCTIONAL",
+      "defect_id": "cd34",
+      "description": "Lexicographic sort puts '1.10.0' before '1.2.0'.",
+      "diff_side": "RIGHT",
+      "end_line": 2,
+      "file_path": "pkg/sort.py",
+      "is_static_detectable": false,
+      "severity": "MEDIUM",
+      "start_line": 2
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "incorrect_sort_key",
+  "repo": "ctrl/logic-sort",
+  "sample_id": "ctrl_047",
+  "split": "test"
+}

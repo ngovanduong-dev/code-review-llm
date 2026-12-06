@@ -1,0 +1,23 @@
+diff --git a/pydantic/_internal/_repr.py b/pydantic/_internal/_repr.py
+--- a/pydantic/_internal/_repr.py
++++ b/pydantic/_internal/_repr.py
+@@ -111,7 +111,7 @@
+         if typing_objects.is_literal(typing_extensions.get_origin(obj)):
+             args = ', '.join(map(repr, typing_extensions.get_args(obj)))
+         else:
+-            args = ', '.join(map(_display_type_arg, typing_extensions.get_args(obj)))
++            args = ', '.join(map(display_as_type, typing_extensions.get_args(obj)))
+         try:
+             return f'{obj.__qualname__}[{args}]'
+         except AttributeError:
+@@ -120,10 +120,3 @@
+         return obj.__qualname__
+     else:
+         return repr(obj).replace('typing.', '').replace('typing_extensions.', '')
+-
+-
+-def _display_type_arg(arg: Any) -> str:
+-    # The parameters of `Callable[[int, str], bool]` are given as a list:
+-    if isinstance(arg, list):
+-        return f'[{", ".join(map(display_as_type, arg))}]'
+-    return display_as_type(arg)

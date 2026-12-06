@@ -1,0 +1,19 @@
+{
+  "base_sha": "7abe4addf049029898348627600a68dcc75b6e60",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "core/types.py"
+  ],
+  "head_sha": "9819147bc8e5225e6592164ea02304cc163508ea",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Add static types",
+  "pr_title": "Type annotations added",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-16",
+  "sample_id": "ctrl_028",
+  "source_commit_sha": null,
+  "split": "test"
+}

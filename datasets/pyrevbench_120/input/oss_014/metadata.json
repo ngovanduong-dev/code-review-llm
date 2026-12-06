@@ -1,0 +1,19 @@
+{
+  "base_sha": "92229dc4167511fd75055002acc49bd7e297ce81",
+  "changed_lines": 2,
+  "commit_url": "https://github.com/pallets/werkzeug/commit/92229dc4167511fd75055002acc49bd7e297ce81",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/werkzeug/sansio/utils.py"
+  ],
+  "head_sha": "e734a078b1bd1b6ef298d837c04e231daff594db",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": "Gate sansio utility __getattr__ deprecation wrapper behind type-checking check.",
+  "pr_title": "Configure deprecated helper module attributes",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "pallets/werkzeug",
+  "sample_id": "oss_014",
+  "source_commit_sha": "92229dc4167511fd75055002acc49bd7e297ce81",
+  "split": "dev"
+}

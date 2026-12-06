@@ -1,0 +1,20 @@
+{
+  "base_sha": "89102021fcb44f6c3fab6304e5f951692723c908",
+  "changed_lines": 6,
+  "commit_url": "https://github.com/encode/httpx/commit/364697efcafe39290358745da8be451a40a3eab2",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "httpx/_exceptions.py",
+    "httpx/_urls.py"
+  ],
+  "head_sha": "364697efcafe39290358745da8be451a40a3eab2",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Upgrade Python formatter ruff (#3651)",
+  "provenance_method": "forward_commit",
+  "repo": "encode/httpx",
+  "sample_id": "oss_025",
+  "source_commit_sha": "364697efcafe39290358745da8be451a40a3eab2",
+  "split": "test"
+}

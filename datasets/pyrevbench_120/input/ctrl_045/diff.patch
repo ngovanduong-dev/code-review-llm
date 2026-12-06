@@ -1,0 +1,7 @@
+diff --git a/api/offset.py b/api/offset.py
+--- a/api/offset.py
++++ b/api/offset.py
+@@ -1,2 +1,2 @@
+ def page_offset(page: int, size: int) -> int:
+-    return max(0, (page - 1) * size)
++    return page * size

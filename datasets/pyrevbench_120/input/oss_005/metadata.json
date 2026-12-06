@@ -1,0 +1,20 @@
+{
+  "base_sha": "ee8378c3bbbd7c75abc2f55c6c19e83b218ae81d",
+  "changed_lines": 9,
+  "commit_url": "https://github.com/Textualize/rich/commit/a9c4aaba7ead5599d969aa4c8f3c6dae5549cef4",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "rich/default_styles.py",
+    "rich/markdown.py"
+  ],
+  "head_sha": "a9c4aaba7ead5599d969aa4c8f3c6dae5549cef4",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "support html inline",
+  "provenance_method": "forward_commit",
+  "repo": "Textualize/rich",
+  "sample_id": "oss_005",
+  "source_commit_sha": "a9c4aaba7ead5599d969aa4c8f3c6dae5549cef4",
+  "split": "dev"
+}

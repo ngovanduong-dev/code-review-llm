@@ -1,0 +1,19 @@
+{
+  "base_sha": "d6ea00a49739db9d22a1609157a487eb7bf7a8fa",
+  "changed_lines": 90,
+  "commit_url": null,
+  "diff_size_stratum": "LARGE",
+  "files": [
+    "core/large2.py"
+  ],
+  "head_sha": "b2220d72807f155250eec1761e12bd3e977e68d7",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Add status code table",
+  "pr_title": "Large clean config table",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-22",
+  "sample_id": "ctrl_034",
+  "source_commit_sha": null,
+  "split": "test"
+}

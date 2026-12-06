@@ -1,0 +1,19 @@
+{
+  "base_sha": "84414ae3421fd824a1f3818ae2175a93817e8cd9",
+  "changed_lines": 4,
+  "commit_url": "https://github.com/tornadoweb/tornado/commit/84414ae3421fd824a1f3818ae2175a93817e8cd9",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "tornado/ioloop.py"
+  ],
+  "head_sha": "494aee6cd842c6428cf282c88c8d7a61d9b48911",
+  "license": "Apache-2.0",
+  "origin": "oss",
+  "pr_description": "Normalize callback_time from numeric milliseconds or timedelta.",
+  "pr_title": "Initialize PeriodicCallback interval configuration",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "tornadoweb/tornado",
+  "sample_id": "oss_055",
+  "source_commit_sha": "84414ae3421fd824a1f3818ae2175a93817e8cd9",
+  "split": "test"
+}

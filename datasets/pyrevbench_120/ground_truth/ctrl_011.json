@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "code_eval",
+      "category": "SECURITY",
+      "defect_id": "cd4",
+      "description": "Arbitrary code execution via eval().",
+      "diff_side": "RIGHT",
+      "end_line": 2,
+      "file_path": "rules/eval.py",
+      "is_static_detectable": true,
+      "severity": "HIGH",
+      "start_line": 2
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "code_eval",
+  "repo": "ctrl/eval-1",
+  "sample_id": "ctrl_011",
+  "split": "dev"
+}

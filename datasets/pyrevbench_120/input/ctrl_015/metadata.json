@@ -1,0 +1,19 @@
+{
+  "base_sha": "8d18c10baad042683be5ba5b0216a89c4eee51f8",
+  "changed_lines": 8,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "svc/report.py"
+  ],
+  "head_sha": "1c7b3eaffd803ceb5686dbe05b25c4259452cdec",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Load customer per order",
+  "pr_title": "Enrich orders with customer names",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/perf-n1",
+  "sample_id": "ctrl_015",
+  "source_commit_sha": null,
+  "split": "dev"
+}

@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "assert_non_test",
+      "category": "SECURITY",
+      "defect_id": "cd14",
+      "description": "assert statement stripped when Python runs with -O.",
+      "diff_side": "RIGHT",
+      "end_line": 2,
+      "file_path": "auth/guard.py",
+      "is_static_detectable": true,
+      "severity": "LOW",
+      "start_line": 2
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "assert_non_test",
+  "repo": "ctrl/assert-1",
+  "sample_id": "ctrl_021",
+  "split": "test"
+}

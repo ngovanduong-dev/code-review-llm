@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "weak_crypto",
+      "category": "SECURITY",
+      "defect_id": "cd7",
+      "description": "MD5 is cryptographically broken.",
+      "diff_side": "RIGHT",
+      "end_line": 3,
+      "file_path": "auth/hash.py",
+      "is_static_detectable": true,
+      "severity": "MEDIUM",
+      "start_line": 3
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "weak_crypto",
+  "repo": "ctrl/crypto-1",
+  "sample_id": "ctrl_040",
+  "split": "test"
+}

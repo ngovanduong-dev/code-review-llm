@@ -1,0 +1,19 @@
+{
+  "base_sha": "1caf416a57deee31a99f481203f31e9451f5aecc",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "io/cfg.py"
+  ],
+  "head_sha": "2344165a7708e12eb333dc81c42d695edc5de702",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Use with open",
+  "pr_title": "Context-managed file read",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-4",
+  "sample_id": "ctrl_004",
+  "source_commit_sha": null,
+  "split": "dev"
+}

@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "tls_verify",
+      "category": "SECURITY",
+      "defect_id": "cd6",
+      "description": "TLS certificate verification disabled.",
+      "diff_side": "RIGHT",
+      "end_line": 3,
+      "file_path": "net/hook.py",
+      "is_static_detectable": true,
+      "severity": "HIGH",
+      "start_line": 3
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "tls_verify",
+  "repo": "ctrl/tls-1",
+  "sample_id": "ctrl_020",
+  "split": "dev"
+}

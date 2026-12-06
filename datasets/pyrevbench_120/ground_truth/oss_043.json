@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "signature_param_collision",
+      "category": "FUNCTIONAL",
+      "defect_id": "sd6",
+      "description": "Loop checks only `var_kw_name in fields` without `merged_params`, allowing duplicate aliased parameter names.",
+      "diff_side": "RIGHT",
+      "end_line": 161,
+      "file_path": "pydantic/_internal/_signature.py",
+      "is_static_detectable": false,
+      "severity": "HIGH",
+      "start_line": 161
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "signature_param_collision",
+  "repo": "pydantic/pydantic",
+  "sample_id": "oss_043",
+  "split": "test"
+}

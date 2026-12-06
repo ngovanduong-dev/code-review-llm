@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "none_deref",
+      "category": "FUNCTIONAL",
+      "defect_id": "cd20",
+      "description": "Calling .strip() on user.get('email') raises AttributeError when email is None.",
+      "diff_side": "RIGHT",
+      "end_line": 2,
+      "file_path": "svc/profile.py",
+      "is_static_detectable": false,
+      "severity": "HIGH",
+      "start_line": 2
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "none_deref",
+  "repo": "ctrl/logic-none",
+  "sample_id": "ctrl_013",
+  "split": "dev"
+}

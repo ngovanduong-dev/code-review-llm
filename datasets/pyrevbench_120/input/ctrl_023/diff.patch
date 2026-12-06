@@ -1,0 +1,10 @@
+diff --git a/auth/ttl.py b/auth/ttl.py
+--- a/auth/ttl.py
++++ b/auth/ttl.py
+@@ -1,2 +1,4 @@
+-def active():
+-    return True
++from datetime import UTC, datetime
++
++def is_active(exp: datetime) -> bool:
++    return exp > datetime.now(UTC)

@@ -1,0 +1,12 @@
+diff --git a/src/flask/testing.py b/src/flask/testing.py
+--- a/src/flask/testing.py
++++ b/src/flask/testing.py
+@@ -177,7 +177,7 @@
+             app.session_interface.save_session(app, sess, resp)
+ 
+         self._update_cookies_from_response(
+-            urlsplit(ctx.request.host_url).hostname or "localhost",
++            ctx.request.host.partition(":")[0],
+             ctx.request.path,
+             resp.headers.getlist("Set-Cookie"),
+         )

@@ -1,0 +1,19 @@
+{
+  "base_sha": "884772088134d701385458a99bb6da0a5bb80d42",
+  "changed_lines": 6,
+  "commit_url": "https://github.com/pallets/click/commit/34e513b402804d0ab489b586ab3d7eb90a261bda",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/click/_utils.py"
+  ],
+  "head_sha": "34e513b402804d0ab489b586ab3d7eb90a261bda",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Drop `Sentinel.__copy__` and `__deepcopy__`, test its `object()` values",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/click",
+  "sample_id": "oss_007",
+  "source_commit_sha": "34e513b402804d0ab489b586ab3d7eb90a261bda",
+  "split": "dev"
+}

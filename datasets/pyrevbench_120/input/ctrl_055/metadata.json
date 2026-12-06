@@ -1,0 +1,19 @@
+{
+  "base_sha": "072985de5cd5ae18d8248600cb897e1b0fd2e740",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "io/reader.py"
+  ],
+  "head_sha": "0e2cdeceec73e08d3b6fec80c7270157c079ef2a",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Load text file",
+  "pr_title": "Read license file",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/res-1",
+  "sample_id": "ctrl_055",
+  "source_commit_sha": null,
+  "split": "test"
+}

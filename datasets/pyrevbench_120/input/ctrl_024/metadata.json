@@ -1,0 +1,19 @@
+{
+  "base_sha": "53856cbc9a1880b8ba95ca52447292d12d295cf4",
+  "changed_lines": 6,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "sec/digest.py"
+  ],
+  "head_sha": "7ca4aafabcee2a7f732fddfdc00ea53188f19ae1",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Use SHA-256 for checksum",
+  "pr_title": "SHA-256 digest",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-12",
+  "sample_id": "ctrl_024",
+  "source_commit_sha": null,
+  "split": "test"
+}

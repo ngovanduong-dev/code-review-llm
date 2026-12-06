@@ -1,0 +1,19 @@
+{
+  "base_sha": "4a27eaf6038622a82de804f1f625accd6cf6728e",
+  "changed_lines": 16,
+  "commit_url": "https://github.com/tornadoweb/tornado/commit/4a27eaf6038622a82de804f1f625accd6cf6728e",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "tornado/http1connection.py"
+  ],
+  "head_sha": "b3c49688454bc42447f21b4e15839860b024587f",
+  "license": "Apache-2.0",
+  "origin": "oss",
+  "pr_description": "Emit fallback 500 response when header validation fails during response write.",
+  "pr_title": "Handle invalid headers in HTTP1Connection.write_headers",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "tornadoweb/tornado",
+  "sample_id": "oss_057",
+  "source_commit_sha": "4a27eaf6038622a82de804f1f625accd6cf6728e",
+  "split": "test"
+}

@@ -1,0 +1,19 @@
+{
+  "base_sha": "b570075fea6ffe26ebe01d8a233165fcd15371b8",
+  "changed_lines": 6,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "core/acc.py"
+  ],
+  "head_sha": "995043a448daa40fe1b4217b4ce03d57419cf40e",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Initialize list inside function",
+  "pr_title": "Safe None default",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-3",
+  "sample_id": "ctrl_003",
+  "source_commit_sha": null,
+  "split": "dev"
+}

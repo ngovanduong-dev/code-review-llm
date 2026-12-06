@@ -1,0 +1,20 @@
+{
+  "base_sha": "7555c8720cc96247e36d21a9d6f80e31aebc80a7",
+  "changed_lines": 21,
+  "commit_url": "https://github.com/Textualize/rich/commit/0439eb456d24feff53d0324cb5ce8066082826af",
+  "diff_size_stratum": "MEDIUM",
+  "files": [
+    "rich/_emoji_replace.py",
+    "rich/emoji.py"
+  ],
+  "head_sha": "0439eb456d24feff53d0324cb5ce8066082826af",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "lazy load emoji",
+  "provenance_method": "forward_commit",
+  "repo": "Textualize/rich",
+  "sample_id": "oss_001",
+  "source_commit_sha": "0439eb456d24feff53d0324cb5ce8066082826af",
+  "split": "dev"
+}

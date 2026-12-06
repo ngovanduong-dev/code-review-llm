@@ -1,0 +1,19 @@
+{
+  "base_sha": "8c3a389c48fc9dfef14653861be9aaae6febad32",
+  "changed_lines": 4,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "stats/avg.py"
+  ],
+  "head_sha": "f8621539235124a5c1bd4812181e4282a24df951",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Return 0.0 on empty list",
+  "pr_title": "Empty guard before division",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-13",
+  "sample_id": "ctrl_025",
+  "source_commit_sha": null,
+  "split": "test"
+}

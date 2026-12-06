@@ -1,0 +1,19 @@
+{
+  "base_sha": "2a8a38b051fc248865730bf3511bf2e2ea325e81",
+  "changed_lines": 4,
+  "commit_url": "https://github.com/pallets/flask/commit/d318b683471101618febed18996405ad26462110",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/flask/helpers.py"
+  ],
+  "head_sha": "d318b683471101618febed18996405ad26462110",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "explain seek",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/flask",
+  "sample_id": "oss_031",
+  "source_commit_sha": "d318b683471101618febed18996405ad26462110",
+  "split": "test"
+}

@@ -1,0 +1,19 @@
+{
+  "base_sha": "fe5b5ce5581f10626a16dc7ff4159cf3cb6ddbec",
+  "changed_lines": 4,
+  "commit_url": "https://github.com/pydantic/pydantic/commit/fe5b5ce5581f10626a16dc7ff4159cf3cb6ddbec",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "pydantic/_internal/_signature.py"
+  ],
+  "head_sha": "2c1ff6d6c9c15b5c8e0ff5606546240ef6ed436e",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Ensure generated var-keyword parameter name does not collide with model fields.",
+  "pr_title": "Resolve variadic kwargs parameter name in model signature",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "pydantic/pydantic",
+  "sample_id": "oss_043",
+  "source_commit_sha": "fe5b5ce5581f10626a16dc7ff4159cf3cb6ddbec",
+  "split": "test"
+}

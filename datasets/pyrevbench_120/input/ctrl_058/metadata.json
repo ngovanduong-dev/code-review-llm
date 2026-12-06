@@ -1,0 +1,19 @@
+{
+  "base_sha": "91d3a5c967381d116abb114d4e1372da8080985c",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "net/fetch.py"
+  ],
+  "head_sha": "ff2bebb66e0651b66f6d702401b5d497d1fedb2a",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Retrieve URL via urllib",
+  "pr_title": "Fetch remote metadata",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/ssrf-1",
+  "sample_id": "ctrl_058",
+  "source_commit_sha": null,
+  "split": "test"
+}

@@ -1,0 +1,19 @@
+{
+  "base_sha": "25e9d9663f8493dbe55b0306e8ea35658ac1941a",
+  "changed_lines": 5,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "web/tags.py"
+  ],
+  "head_sha": "534d1354f01d0ccadea2af2b5e7c880478f516cc",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Accumulate tags in dict",
+  "pr_title": "Build tag index",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/mutdef-2",
+  "sample_id": "ctrl_052",
+  "source_commit_sha": null,
+  "split": "test"
+}

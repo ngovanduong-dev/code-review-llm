@@ -1,0 +1,19 @@
+{
+  "base_sha": "06f39af1458b370d28f13173904ea4840dde2d8e",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "api/paging.py"
+  ],
+  "head_sha": "d556d778a6da3133ac19eedc7f85c46ac85e0044",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Fix last page boundary",
+  "pr_title": "Check pagination upper bound",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/logic-off1",
+  "sample_id": "ctrl_014",
+  "source_commit_sha": null,
+  "split": "dev"
+}

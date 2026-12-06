@@ -1,0 +1,19 @@
+{
+  "base_sha": "c69a82fe61e5c730b5b2e9268c3ce34c162d5ef7",
+  "changed_lines": 4,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "billing/tax.py"
+  ],
+  "head_sha": "ba234539207ace1ed64068cf6a08373a3dc1e833",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Add tax calculation",
+  "pr_title": "Compute tax total",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/unused-1",
+  "sample_id": "ctrl_060",
+  "source_commit_sha": null,
+  "split": "test"
+}

@@ -1,0 +1,19 @@
+{
+  "base_sha": "baba81da160b6d88ad210eda03d42571e2786ad5",
+  "changed_lines": 90,
+  "commit_url": null,
+  "diff_size_stratum": "LARGE",
+  "files": [
+    "billing/discount.py"
+  ],
+  "head_sha": "c0ae2ae18d098cdd34fc42608372700e59a0be2e",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Apply discount with padded helpers",
+  "pr_title": "Refactor batch discount calculator",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/large-sem",
+  "sample_id": "ctrl_042",
+  "source_commit_sha": null,
+  "split": "test"
+}

@@ -1,0 +1,19 @@
+{
+  "base_sha": "924b5e2e3dc681515de2fbbd50c68cec6ccfd538",
+  "changed_lines": 42,
+  "commit_url": "https://github.com/pytest-dev/pytest/commit/28a93b9eebf49b42c68d067106408766d54624cf",
+  "diff_size_stratum": "MEDIUM",
+  "files": [
+    "_pytest/logging.py"
+  ],
+  "head_sha": "28a93b9eebf49b42c68d067106408766d54624cf",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "WIP #3013",
+  "provenance_method": "forward_commit",
+  "repo": "pytest-dev/pytest",
+  "sample_id": "oss_045",
+  "source_commit_sha": "28a93b9eebf49b42c68d067106408766d54624cf",
+  "split": "test"
+}

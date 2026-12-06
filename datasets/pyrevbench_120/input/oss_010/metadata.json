@@ -1,0 +1,19 @@
+{
+  "base_sha": "de8429ffda8cfb54db175529e2bae72a24e1fa7e",
+  "changed_lines": 2,
+  "commit_url": "https://github.com/pallets/flask/commit/de8429ffda8cfb54db175529e2bae72a24e1fa7e",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/flask/testing.py"
+  ],
+  "head_sha": "514fc6b3e8402e4c646d5284e97a4f0ab50a7c4b",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": "Extract request host domain when persisting session cookies in test client transactions.",
+  "pr_title": "Update test client cookie host extraction",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "pallets/flask",
+  "sample_id": "oss_010",
+  "source_commit_sha": "de8429ffda8cfb54db175529e2bae72a24e1fa7e",
+  "split": "dev"
+}

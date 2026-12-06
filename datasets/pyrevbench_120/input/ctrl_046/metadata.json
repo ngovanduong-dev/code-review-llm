@@ -1,0 +1,19 @@
+{
+  "base_sha": "c9796e4896e082f36f0dbd2487c1643e6b1cd393",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "hooks/parse.py"
+  ],
+  "head_sha": "85741936c088c27f7724e078c1e5b57e5a53062d",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Read nested payload field",
+  "pr_title": "Extract webhook signature",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/logic-key",
+  "sample_id": "ctrl_046",
+  "source_commit_sha": null,
+  "split": "test"
+}

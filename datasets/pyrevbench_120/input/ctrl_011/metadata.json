@@ -1,0 +1,19 @@
+{
+  "base_sha": "1aeba84307dd4707b197b0b9670d159266bc601a",
+  "changed_lines": 2,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "rules/eval.py"
+  ],
+  "head_sha": "cfb1991e79a9dcfddbcd2007b1e281a5f3e0f405",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Compute dynamic expression",
+  "pr_title": "Evaluate threshold rule",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/eval-1",
+  "sample_id": "ctrl_011",
+  "source_commit_sha": null,
+  "split": "dev"
+}

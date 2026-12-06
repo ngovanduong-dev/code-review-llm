@@ -1,0 +1,19 @@
+{
+  "base_sha": "f830e60f9c6485aa7037a52f03fdd28428dfbfc4",
+  "changed_lines": 6,
+  "commit_url": "https://github.com/python-attrs/attrs/commit/319c53cc178afe980362c1bd59d8109019e344bd",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/attr/_funcs.py"
+  ],
+  "head_sha": "319c53cc178afe980362c1bd59d8109019e344bd",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "* perf: skip redundant atomic dict attrs detection in astuple\n\n* test: follow attrs conventions for astuple atomic dict cases\n\n* docs: name performance news fragment for PR 1646\n\n* docs: remove placeholder news fragment\n\n* Up",
+  "pr_title": "Improve astuple performance for atomic dictionary keys and values (#1646)",
+  "provenance_method": "forward_commit",
+  "repo": "python-attrs/attrs",
+  "sample_id": "oss_051",
+  "source_commit_sha": "319c53cc178afe980362c1bd59d8109019e344bd",
+  "split": "test"
+}

@@ -1,0 +1,19 @@
+{
+  "base_sha": "564d690c6beb29bc8d92d5f008f8f8802efbe53c",
+  "changed_lines": 5,
+  "commit_url": "https://github.com/pytest-dev/pytest/commit/564d690c6beb29bc8d92d5f008f8f8802efbe53c",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/_pytest/approx.py"
+  ],
+  "head_sha": "a7b2446ee41a7298d3a0bc22c52f3b8bacae1566",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Check Decimal elements on sequence-like expected values via .flat attribute.",
+  "pr_title": "Inspect sequence-like expected values in pytest.approx",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "pytest-dev/pytest",
+  "sample_id": "oss_048",
+  "source_commit_sha": "564d690c6beb29bc8d92d5f008f8f8802efbe53c",
+  "split": "test"
+}

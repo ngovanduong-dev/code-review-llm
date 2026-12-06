@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "http_reason_encoding",
+      "category": "FUNCTIONAL",
+      "defect_id": "sd12",
+      "description": "Encoding HTTP/1.1 reason phrase as UTF-8 instead of Latin-1 violates wire header/obs-text encoding.",
+      "diff_side": "RIGHT",
+      "end_line": 570,
+      "file_path": "tornado/http1connection.py",
+      "is_static_detectable": false,
+      "severity": "MEDIUM",
+      "start_line": 570
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "http_reason_encoding",
+  "repo": "tornadoweb/tornado",
+  "sample_id": "oss_056",
+  "split": "test"
+}

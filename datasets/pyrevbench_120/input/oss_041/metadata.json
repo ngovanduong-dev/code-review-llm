@@ -1,0 +1,20 @@
+{
+  "base_sha": "b7b549b54571d03950b16afd2d01bc6ff0348224",
+  "changed_lines": 5,
+  "commit_url": "https://github.com/psf/requests/commit/84d10f0be83e8f6aeca8a05230c52216431c4d0b",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/requests/_types.py",
+    "src/requests/models.py"
+  ],
+  "head_sha": "84d10f0be83e8f6aeca8a05230c52216431c4d0b",
+  "license": "Apache-2.0",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Move Request.headers back to Mapping (#7441)",
+  "provenance_method": "forward_commit",
+  "repo": "psf/requests",
+  "sample_id": "oss_041",
+  "source_commit_sha": "84d10f0be83e8f6aeca8a05230c52216431c4d0b",
+  "split": "test"
+}

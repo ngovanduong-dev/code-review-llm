@@ -1,0 +1,19 @@
+{
+  "base_sha": "4aeef921b6691348bab72b1d246a42ce414835d0",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "db/users.py"
+  ],
+  "head_sha": "c0b43e6e3d211619d6c715bd2ec0892ee30a404d",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Query user record by email",
+  "pr_title": "Add user lookup filter",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/sql-1",
+  "sample_id": "ctrl_018",
+  "source_commit_sha": null,
+  "split": "dev"
+}

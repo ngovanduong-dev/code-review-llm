@@ -1,0 +1,7 @@
+diff --git a/svc/profile.py b/svc/profile.py
+--- a/svc/profile.py
++++ b/svc/profile.py
+@@ -1,2 +1,2 @@
+ def norm_email(user):
+-    return user.get('email') or ''
++    return user.get('email').strip().lower()

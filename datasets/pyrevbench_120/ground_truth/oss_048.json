@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "unhandled_not_implemented",
+      "category": "FUNCTIONAL",
+      "defect_id": "sd9",
+      "description": "Accessing expected.flat without handling NotImplementedError crashes on JAX array inputs.",
+      "diff_side": "RIGHT",
+      "end_line": 1036,
+      "file_path": "src/_pytest/approx.py",
+      "is_static_detectable": false,
+      "severity": "MEDIUM",
+      "start_line": 1036
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "unhandled_not_implemented",
+  "repo": "pytest-dev/pytest",
+  "sample_id": "oss_048",
+  "split": "test"
+}

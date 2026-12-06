@@ -1,0 +1,19 @@
+{
+  "base_sha": "f38666e4b548641a97ca538909943eb170db53cb",
+  "changed_lines": 4,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "auth/expiry.py"
+  ],
+  "head_sha": "195d03be798c683727264017857378c360b4c539",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Check UTC expiration",
+  "pr_title": "Compare token expiry",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/logic-tz",
+  "sample_id": "ctrl_048",
+  "source_commit_sha": null,
+  "split": "test"
+}

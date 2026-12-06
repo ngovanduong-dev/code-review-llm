@@ -1,0 +1,9 @@
+diff --git a/cfg/parse.py b/cfg/parse.py
+--- a/cfg/parse.py
++++ b/cfg/parse.py
+@@ -1,2 +1,4 @@
++import yaml
++
+ def parse(raw):
+-    return {}
++    return yaml.safe_load(raw) or {}

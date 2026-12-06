@@ -1,0 +1,19 @@
+{
+  "base_sha": "57be707b5b5e8f9db625607917f43776119d2574",
+  "changed_lines": 2,
+  "commit_url": "https://github.com/fastapi/fastapi/commit/05e6df7e906c3decba377c37548019973f40bf15",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "fastapi/__init__.py"
+  ],
+  "head_sha": "05e6df7e906c3decba377c37548019973f40bf15",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Co-authored-by: pr-submit[bot] <pr-submit[bot]@users.noreply.github.com>",
+  "pr_title": "\ud83d\udd16 Release version 0.165.0 (#16785)",
+  "provenance_method": "forward_commit",
+  "repo": "fastapi/fastapi",
+  "sample_id": "oss_028",
+  "source_commit_sha": "05e6df7e906c3decba377c37548019973f40bf15",
+  "split": "test"
+}

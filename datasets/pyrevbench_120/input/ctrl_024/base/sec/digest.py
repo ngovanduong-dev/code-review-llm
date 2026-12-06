@@ -1,0 +1,2 @@
+def digest(b):
+    return ''

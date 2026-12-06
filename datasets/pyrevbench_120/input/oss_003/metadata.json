@@ -1,0 +1,19 @@
+{
+  "base_sha": "9cb198944f8184df92217efc8b20d3fffa4b4fa0",
+  "changed_lines": 7,
+  "commit_url": "https://github.com/Textualize/rich/commit/69cee6e1be30071c3ee994608590004eddce1501",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "rich/ansi.py"
+  ],
+  "head_sha": "69cee6e1be30071c3ee994608590004eddce1501",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "preserve newlines",
+  "provenance_method": "forward_commit",
+  "repo": "Textualize/rich",
+  "sample_id": "oss_003",
+  "source_commit_sha": "69cee6e1be30071c3ee994608590004eddce1501",
+  "split": "dev"
+}

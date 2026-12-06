@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "missing_attr_guard",
+      "category": "FUNCTIONAL",
+      "defect_id": "sd7",
+      "description": "Direct access to self._str_cache raises AttributeError when slotted dataclass field is uninitialized.",
+      "diff_side": "RIGHT",
+      "end_line": 61,
+      "file_path": "src/_pytest/nodeid.py",
+      "is_static_detectable": false,
+      "severity": "MEDIUM",
+      "start_line": 60
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "missing_attr_guard",
+  "repo": "pytest-dev/pytest",
+  "sample_id": "oss_050",
+  "split": "test"
+}

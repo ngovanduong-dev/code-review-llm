@@ -1,0 +1,29 @@
+diff --git a/rich/default_styles.py b/rich/default_styles.py
+--- a/rich/default_styles.py
++++ b/rich/default_styles.py
+@@ -165,6 +165,7 @@
+     "markdown.s": Style(strike=True),
+     "markdown.table.border": Style(color="cyan"),
+     "markdown.table.header": Style(color="cyan", bold=False),
++    "markdown.kbd": Style(bold=True, color="bright_yellow"),
+     "iso8601.date": Style(color="blue"),
+     "iso8601.time": Style(color="magenta"),
+     "iso8601.timezone": Style(color="yellow"),
+diff --git a/rich/markdown.py b/rich/markdown.py
+--- a/rich/markdown.py
++++ b/rich/markdown.py
+@@ -615,6 +615,14 @@
+                     context.enter_style(link_style)
+                 else:
+                     context.stack.push(Link.create(self, token))
++            elif node_type == "html_inline":
++                if token.content == "<kbd>":
++                    kbd_style = console.get_style("markdown.kbd", default="bold")
++                    context.enter_style(kbd_style)
++                elif token.content == "</kbd>":
++                    context.leave_style()
++                else:
++                    continue
+             elif node_type == "link_close":
+                 if self.hyperlinks:
+                     context.leave_style()

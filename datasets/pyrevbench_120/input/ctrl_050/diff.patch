@@ -1,0 +1,11 @@
+diff --git a/db/ledger.py b/db/ledger.py
+--- a/db/ledger.py
++++ b/db/ledger.py
+@@ -1,4 +1,4 @@
+ def transfer(conn, src, dst, amt):
+-    with conn:
+-        conn.execute('UPDATE acct SET bal=bal-? WHERE id=?', (amt, src))
+-        conn.execute('UPDATE acct SET bal=bal+? WHERE id=?', (amt, dst))
++    conn.execute('UPDATE acct SET bal=bal-? WHERE id=?', (amt, src))
++    conn.execute('UPDATE acct SET bal=bal+? WHERE id=?', (amt, dst))
++    conn.commit()

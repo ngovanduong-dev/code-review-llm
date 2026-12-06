@@ -1,0 +1,19 @@
+{
+  "base_sha": "41892f7f29e836a871983a8498425933647a5c91",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "ops/archive.py"
+  ],
+  "head_sha": "014b6a17eead6a88482b80fa91ae72319cd8c299",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Invoke tar utility",
+  "pr_title": "Run archive compression",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/cmd-1",
+  "sample_id": "ctrl_009",
+  "source_commit_sha": null,
+  "split": "dev"
+}

@@ -1,0 +1,13 @@
+diff --git a/fs/safe.py b/fs/safe.py
+--- a/fs/safe.py
++++ b/fs/safe.py
+@@ -1,4 +1,8 @@
+ from pathlib import Path
+ 
+ def join_safe(root: Path, rel: str) -> Path:
+-    return root / rel
++    base = root.resolve()
++    target = (base / rel).resolve()
++    if not target.is_relative_to(base):
++        raise ValueError('traversal')
++    return target

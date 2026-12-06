@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "gc_weakref_use_after_detach",
+      "category": "FUNCTIONAL",
+      "defect_id": "sd15",
+      "description": "Fetching dispatch_reg before weakref allocation allows GC during allocation to detach the dict from the registry.",
+      "diff_side": "RIGHT",
+      "end_line": 129,
+      "file_path": "lib/sqlalchemy/event/registry.py",
+      "is_static_detectable": false,
+      "severity": "HIGH",
+      "start_line": 126
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "gc_weakref_use_after_detach",
+  "repo": "sqlalchemy/sqlalchemy",
+  "sample_id": "oss_053",
+  "split": "test"
+}

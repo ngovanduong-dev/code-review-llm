@@ -1,0 +1,9 @@
+{
+  "defects": [],
+  "is_negative": true,
+  "origin": "oss",
+  "primary_bug_family": "clean_oss",
+  "repo": "encode/httpx",
+  "sample_id": "oss_024",
+  "split": "test"
+}

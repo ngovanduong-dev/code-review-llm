@@ -1,0 +1,19 @@
+{
+  "base_sha": "d07367de9244fe44109aa2f04ae88240bece22b9",
+  "changed_lines": 8,
+  "commit_url": "https://github.com/urllib3/urllib3/commit/8883fd900057ee65f553586389ecd70269f05e04",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/urllib3/util/url.py"
+  ],
+  "head_sha": "8883fd900057ee65f553586389ecd70269f05e04",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Speed up parse_url() by ~28% for common ASCII hosts and plain paths (#5314)",
+  "provenance_method": "forward_commit",
+  "repo": "urllib3/urllib3",
+  "sample_id": "oss_019",
+  "source_commit_sha": "8883fd900057ee65f553586389ecd70269f05e04",
+  "split": "dev"
+}

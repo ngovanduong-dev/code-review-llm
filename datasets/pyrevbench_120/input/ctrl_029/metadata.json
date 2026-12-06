@@ -1,0 +1,19 @@
+{
+  "base_sha": "0ef94cf12fa6744609a51dfe0c1558bb03315a41",
+  "changed_lines": 4,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "svc/join.py"
+  ],
+  "head_sha": "fd34e8d0b0eed6ffa13435bee028006d3c6cb951",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Avoid N+1 loop",
+  "pr_title": "Batch dictionary join",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-17",
+  "sample_id": "ctrl_029",
+  "source_commit_sha": null,
+  "split": "test"
+}

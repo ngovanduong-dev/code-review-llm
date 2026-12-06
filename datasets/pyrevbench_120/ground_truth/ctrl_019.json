@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "sql_injection",
+      "category": "SECURITY",
+      "defect_id": "cd2",
+      "description": "String concatenation in SQL execute call.",
+      "diff_side": "RIGHT",
+      "end_line": 2,
+      "file_path": "db/orders.py",
+      "is_static_detectable": true,
+      "severity": "HIGH",
+      "start_line": 2
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "sql_injection",
+  "repo": "ctrl/sql-2",
+  "sample_id": "ctrl_019",
+  "split": "dev"
+}

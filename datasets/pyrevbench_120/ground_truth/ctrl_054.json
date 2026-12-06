@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "regex_in_loop",
+      "category": "PERFORMANCE",
+      "defect_id": "cd13",
+      "description": "Regex compiled repeatedly inside loop.",
+      "diff_side": "RIGHT",
+      "end_line": 5,
+      "file_path": "logs/filter.py",
+      "is_static_detectable": true,
+      "severity": "LOW",
+      "start_line": 5
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "regex_in_loop",
+  "repo": "ctrl/regex-1",
+  "sample_id": "ctrl_054",
+  "split": "test"
+}

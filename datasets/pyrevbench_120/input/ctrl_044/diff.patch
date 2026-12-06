@@ -1,0 +1,7 @@
+diff --git a/net/retry.py b/net/retry.py
+--- a/net/retry.py
++++ b/net/retry.py
+@@ -1,2 +1,2 @@
+ def should_retry(status: int) -> bool:
+-    return status == 429 or status >= 500
++    return status != 200 or status >= 500

@@ -1,0 +1,19 @@
+{
+  "base_sha": "9c88919beb770ff0b14deab7e914ff7aaa5c4bd2",
+  "changed_lines": 12,
+  "commit_url": "https://github.com/sqlalchemy/sqlalchemy/commit/9c88919beb770ff0b14deab7e914ff7aaa5c4bd2",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "lib/sqlalchemy/event/registry.py"
+  ],
+  "head_sha": "4917592d1d5dd8c7bdbb72846860edfe29e58a4d",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "Create weakref listener entries and update _key_to_collection map.",
+  "pr_title": "Register and remove listeners in event registry",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "sqlalchemy/sqlalchemy",
+  "sample_id": "oss_053",
+  "source_commit_sha": "9c88919beb770ff0b14deab7e914ff7aaa5c4bd2",
+  "split": "test"
+}

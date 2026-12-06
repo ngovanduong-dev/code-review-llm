@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "maintainability_sim",
+      "category": "MAINTAINABILITY",
+      "defect_id": "d1",
+      "description": "Use `contextlib.suppress(ValueError)` instead of `try`-`except`-`pass`",
+      "diff_side": "RIGHT",
+      "end_line": 52,
+      "file_path": "src/werkzeug/exceptions.py",
+      "is_static_detectable": true,
+      "severity": "LOW",
+      "start_line": 49
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "maintainability_sim",
+  "repo": "pallets/werkzeug",
+  "sample_id": "oss_012",
+  "split": "dev"
+}

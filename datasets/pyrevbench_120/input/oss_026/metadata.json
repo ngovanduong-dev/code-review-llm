@@ -1,0 +1,20 @@
+{
+  "base_sha": "ca097c96f97d8d2a5da09b8ca736c7e78a2467f6",
+  "changed_lines": 3,
+  "commit_url": "https://github.com/encode/httpx/commit/ae1b9f66238f75ced3ced5e4485408435de10768",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "httpx/__init__.py",
+    "httpx/_auth.py"
+  ],
+  "head_sha": "ae1b9f66238f75ced3ced5e4485408435de10768",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": "Co-authored-by: Kar Petrosyan <92274156+karpetrosyan@users.noreply.github.com>\nCo-authored-by: Kar Petrosyan <kar.petrosyanpy@gmail.com>",
+  "pr_title": "Expose `FunctionAuth` in `__all__` (#3699)",
+  "provenance_method": "forward_commit",
+  "repo": "encode/httpx",
+  "sample_id": "oss_026",
+  "source_commit_sha": "ae1b9f66238f75ced3ced5e4485408435de10768",
+  "split": "test"
+}

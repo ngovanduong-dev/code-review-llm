@@ -1,0 +1,7 @@
+diff --git a/api/paging.py b/api/paging.py
+--- a/api/paging.py
++++ b/api/paging.py
+@@ -1,2 +1,2 @@
+ def has_next(page, page_size, total):
+-    return (page * page_size) < total
++    return (page * page_size) <= total

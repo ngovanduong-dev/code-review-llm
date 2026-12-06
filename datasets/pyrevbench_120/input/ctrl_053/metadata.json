@@ -1,0 +1,19 @@
+{
+  "base_sha": "3cefd0443631fb7e3baf4ea2e1ec08e54f7ee12b",
+  "changed_lines": 5,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "svc/cache.py"
+  ],
+  "head_sha": "fd231910720cb2e76e924e9ce7812f07868873d2",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Cache invoices by ID",
+  "pr_title": "Memoize invoice lookup",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/perf-cache",
+  "sample_id": "ctrl_053",
+  "source_commit_sha": null,
+  "split": "test"
+}

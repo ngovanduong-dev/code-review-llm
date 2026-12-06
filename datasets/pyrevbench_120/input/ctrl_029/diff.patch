@@ -1,0 +1,8 @@
+diff --git a/svc/join.py b/svc/join.py
+--- a/svc/join.py
++++ b/svc/join.py
+@@ -1,2 +1,2 @@
+-def map_users(uids):
+-    return uids
++def map_users(uids: list[int], lookup: dict[int, str]) -> list[str]:
++    return [lookup.get(u, 'unknown') for u in uids]

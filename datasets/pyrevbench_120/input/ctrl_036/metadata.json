@@ -1,0 +1,19 @@
+{
+  "base_sha": "a10c16f528869d0fa898f6883346c671faf42560",
+  "changed_lines": 4,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "hooks/safe.py"
+  ],
+  "head_sha": "88d334b8945d30986b554891f628cbc3b087b315",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Use .get() on webhook dict",
+  "pr_title": "Safe dict lookup",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-24",
+  "sample_id": "ctrl_036",
+  "source_commit_sha": null,
+  "split": "test"
+}

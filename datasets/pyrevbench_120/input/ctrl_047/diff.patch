@@ -1,0 +1,7 @@
+diff --git a/pkg/sort.py b/pkg/sort.py
+--- a/pkg/sort.py
++++ b/pkg/sort.py
+@@ -1,2 +1,2 @@
+ def sort_versions(vers: list[str]) -> list[str]:
+-    return sorted(vers, key=lambda v: tuple(int(p) for p in v.split('.')))
++    return sorted(vers)

@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "pagination_duplicate",
+      "category": "FUNCTIONAL",
+      "defect_id": "cd30",
+      "description": "1-based page * size skips page 0 items and shifts all pages.",
+      "diff_side": "RIGHT",
+      "end_line": 2,
+      "file_path": "api/offset.py",
+      "is_static_detectable": false,
+      "severity": "MEDIUM",
+      "start_line": 2
+    }
+  ],
+  "is_negative": false,
+  "origin": "controlled",
+  "primary_bug_family": "pagination_duplicate",
+  "repo": "ctrl/logic-dup",
+  "sample_id": "ctrl_045",
+  "split": "test"
+}

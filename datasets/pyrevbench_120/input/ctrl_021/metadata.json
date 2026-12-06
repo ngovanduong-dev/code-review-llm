@@ -1,0 +1,19 @@
+{
+  "base_sha": "ab35bc5f13c09354777bb7fba7682f416b15fa73",
+  "changed_lines": 3,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "auth/guard.py"
+  ],
+  "head_sha": "48700a1fc848edc2e157cd04f647456fb9e02e4d",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Validate admin flag",
+  "pr_title": "Guard admin access",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/assert-1",
+  "sample_id": "ctrl_021",
+  "source_commit_sha": null,
+  "split": "test"
+}

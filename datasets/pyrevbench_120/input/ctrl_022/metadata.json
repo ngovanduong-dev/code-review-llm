@@ -1,0 +1,19 @@
+{
+  "base_sha": "24e994ae1c3710d6a19a27e5f728101f93bcea2c",
+  "changed_lines": 6,
+  "commit_url": null,
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "web/esc.py"
+  ],
+  "head_sha": "2ef623d773c3112c89538ac59b18cbfd9ee95b9e",
+  "license": "MIT",
+  "origin": "controlled",
+  "pr_description": "Escape user input",
+  "pr_title": "Safe HTML escaping",
+  "provenance_method": "controlled_synthetic",
+  "repo": "ctrl/clean-10",
+  "sample_id": "ctrl_022",
+  "source_commit_sha": null,
+  "split": "test"
+}

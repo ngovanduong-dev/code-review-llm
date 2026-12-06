@@ -1,0 +1,19 @@
+{
+  "base_sha": "c284372e2e11639b4554d50bf6d1a5b1750c0df0",
+  "changed_lines": 5,
+  "commit_url": "https://github.com/urllib3/urllib3/commit/5a2177893de299c9693b82ab11ec9e20169ba0bc",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/urllib3/poolmanager.py"
+  ],
+  "head_sha": "5a2177893de299c9693b82ab11ec9e20169ba0bc",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": "PoolManager followed redirects without calling Retry.sleep_for_retry(),\nso a Retry-After header on a redirect response was ignored. The redirect\npath in HTTPConnectionPool.urlopen() already sleeps for Retry-After\nbefore following the redirect, so d",
+  "pr_title": "Honor Retry-After on PoolManager redirects (#5330)",
+  "provenance_method": "forward_commit",
+  "repo": "urllib3/urllib3",
+  "sample_id": "oss_018",
+  "source_commit_sha": "5a2177893de299c9693b82ab11ec9e20169ba0bc",
+  "split": "dev"
+}

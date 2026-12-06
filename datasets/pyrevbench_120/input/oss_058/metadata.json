@@ -1,0 +1,19 @@
+{
+  "base_sha": "73823edafa44e119a77f50957e67dff0e9455ec1",
+  "changed_lines": 6,
+  "commit_url": "https://github.com/tornadoweb/tornado/commit/ecd7ab3216cff2981b378d6bf7dba87de19503a3",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "tornado/ioloop.py"
+  ],
+  "head_sha": "ecd7ab3216cff2981b378d6bf7dba87de19503a3",
+  "license": "Apache-2.0",
+  "origin": "oss",
+  "pr_description": "Assisted-by: OpenAI Codex <noreply@openai.com>",
+  "pr_title": "Describe IOLoop cleanup with asyncio.run",
+  "provenance_method": "forward_commit",
+  "repo": "tornadoweb/tornado",
+  "sample_id": "oss_058",
+  "source_commit_sha": "ecd7ab3216cff2981b378d6bf7dba87de19503a3",
+  "split": "test"
+}

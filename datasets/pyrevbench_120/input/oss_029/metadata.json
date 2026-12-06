@@ -1,0 +1,19 @@
+{
+  "base_sha": "d8eaaba824655046958d1a97f11780de460c3271",
+  "changed_lines": 2,
+  "commit_url": "https://github.com/pallets/flask/commit/2a8a38b051fc248865730bf3511bf2e2ea325e81",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/flask/views.py"
+  ],
+  "head_sha": "2a8a38b051fc248865730bf3511bf2e2ea325e81",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "support query in methodview",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/flask",
+  "sample_id": "oss_029",
+  "source_commit_sha": "2a8a38b051fc248865730bf3511bf2e2ea325e81",
+  "split": "test"
+}

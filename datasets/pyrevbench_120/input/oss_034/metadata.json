@@ -1,0 +1,19 @@
+{
+  "base_sha": "3f49ba22da84253d11f969e43ac6a1ebbb4524ba",
+  "changed_lines": 2,
+  "commit_url": "https://github.com/pallets/jinja/commit/60a7e775d487c8de9f1b0f23c91ca9845c161fc2",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "jinja2/debug.py"
+  ],
+  "head_sha": "60a7e775d487c8de9f1b0f23c91ca9845c161fc2",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": "Since commit d67f0fd4cc2a4af08f51f4466150d49da7798729, callers\nof Context.get_all() need to make a copy it they're going to\nmodify the result.\n\nFixes: d67f0fd4cc2a (\"Generalize scoping.  This fixes #603\")",
+  "pr_title": "Fix regression in 2.9 involving unsafe Context.get_all() usage",
+  "provenance_method": "forward_commit",
+  "repo": "pallets/jinja",
+  "sample_id": "oss_034",
+  "source_commit_sha": "60a7e775d487c8de9f1b0f23c91ca9845c161fc2",
+  "split": "test"
+}

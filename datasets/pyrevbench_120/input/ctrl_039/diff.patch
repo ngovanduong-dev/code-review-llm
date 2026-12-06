@@ -1,0 +1,9 @@
+diff --git a/billing/checkout.py b/billing/checkout.py
+--- a/billing/checkout.py
++++ b/billing/checkout.py
+@@ -1,4 +1,4 @@
+ from billing.rates import apply_fee
+ 
+ def total_cents(amount: int) -> int:
+-    return apply_fee(amount)
++    return apply_fee(amount / 100.0)

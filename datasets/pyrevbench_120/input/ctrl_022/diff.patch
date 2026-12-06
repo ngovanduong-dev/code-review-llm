@@ -1,0 +1,10 @@
+diff --git a/web/esc.py b/web/esc.py
+--- a/web/esc.py
++++ b/web/esc.py
+@@ -1,2 +1,4 @@
+-def label(s):
+-    return s
++import html
++
++def label(s: str) -> str:
++    return html.escape(s)

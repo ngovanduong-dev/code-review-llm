@@ -1,0 +1,19 @@
+{
+  "base_sha": "aaa7d546ba9f361eed3bf533cce730135b02edbe",
+  "changed_lines": 2,
+  "commit_url": "https://github.com/aio-libs/aiohttp/commit/ad2a833ce25f349b514153d05eec7d952e1ea768",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "aiohttp/helpers.py"
+  ],
+  "head_sha": "ad2a833ce25f349b514153d05eec7d952e1ea768",
+  "license": "Apache-2.0",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Fix #2633: Correct default logger format.",
+  "provenance_method": "forward_commit",
+  "repo": "aio-libs/aiohttp",
+  "sample_id": "oss_023",
+  "source_commit_sha": "ad2a833ce25f349b514153d05eec7d952e1ea768",
+  "split": "test"
+}

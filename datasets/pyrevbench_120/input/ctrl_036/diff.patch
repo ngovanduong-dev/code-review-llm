@@ -1,0 +1,8 @@
+diff --git a/hooks/safe.py b/hooks/safe.py
+--- a/hooks/safe.py
++++ b/hooks/safe.py
+@@ -1,2 +1,2 @@
+-def action(p):
+-    return ''
++def action(payload: dict[str, object]) -> str:
++    return str(payload.get('action') or '')

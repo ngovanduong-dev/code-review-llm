@@ -1,0 +1,22 @@
+{
+  "defects": [
+    {
+      "bug_family": "undefined_name",
+      "category": "FUNCTIONAL",
+      "defect_id": "d1",
+      "description": "Undefined name `EMOJI`",
+      "diff_side": "RIGHT",
+      "end_line": 85,
+      "file_path": "rich/emoji.py",
+      "is_static_detectable": true,
+      "severity": "MEDIUM",
+      "start_line": 85
+    }
+  ],
+  "is_negative": false,
+  "origin": "oss",
+  "primary_bug_family": "undefined_name",
+  "repo": "Textualize/rich",
+  "sample_id": "oss_001",
+  "split": "dev"
+}

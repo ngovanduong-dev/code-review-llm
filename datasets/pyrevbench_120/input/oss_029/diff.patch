@@ -1,0 +1,12 @@
+diff --git a/src/flask/views.py b/src/flask/views.py
+--- a/src/flask/views.py
++++ b/src/flask/views.py
+@@ -9,7 +9,7 @@
+ F = t.TypeVar("F", bound=t.Callable[..., t.Any])
+ 
+ http_method_funcs = frozenset(
+-    ["get", "post", "head", "options", "delete", "put", "trace", "patch"]
++    ["get", "query", "post", "head", "options", "delete", "put", "trace", "patch"]
+ )
+ 
+ 

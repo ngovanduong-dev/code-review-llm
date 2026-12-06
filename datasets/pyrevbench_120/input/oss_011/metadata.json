@@ -1,0 +1,19 @@
+{
+  "base_sha": "66587ce989e5a478e0bb165371fa2b9d42b7040f",
+  "changed_lines": 17,
+  "commit_url": "https://github.com/pallets/jinja/commit/66587ce989e5a478e0bb165371fa2b9d42b7040f",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "src/jinja2/idtracking.py"
+  ],
+  "head_sha": "fbc3a696c729d177340cc089531de7e2e5b6f065",
+  "license": "BSD-3-Clause",
+  "origin": "oss",
+  "pr_description": "Aggregate variable stores across template conditional branches in idtracking.",
+  "pr_title": "Track symbol assignments across conditional branches",
+  "provenance_method": "reversed_bugfix_commit",
+  "repo": "pallets/jinja",
+  "sample_id": "oss_011",
+  "source_commit_sha": "66587ce989e5a478e0bb165371fa2b9d42b7040f",
+  "split": "dev"
+}

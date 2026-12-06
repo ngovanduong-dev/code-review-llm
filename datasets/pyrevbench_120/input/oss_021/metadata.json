@@ -1,0 +1,19 @@
+{
+  "base_sha": "fc41075a3206d2a5fd846c6f41c4d2becab814fa",
+  "changed_lines": 16,
+  "commit_url": "https://github.com/Textualize/rich/commit/9ac7e797cc731429603cdebd21c1746e5984c7b6",
+  "diff_size_stratum": "SMALL",
+  "files": [
+    "rich/style.py"
+  ],
+  "head_sha": "9ac7e797cc731429603cdebd21c1746e5984c7b6",
+  "license": "MIT",
+  "origin": "oss",
+  "pr_description": null,
+  "pr_title": "Use faster generator for link IDs",
+  "provenance_method": "forward_commit",
+  "repo": "Textualize/rich",
+  "sample_id": "oss_021",
+  "source_commit_sha": "9ac7e797cc731429603cdebd21c1746e5984c7b6",
+  "split": "test"
+}
