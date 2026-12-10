@@ -504,7 +504,7 @@ class ReviewOrchestrator:
                         enabled=True,
                         model_name=resolved_model,
                         temperature=request.policy.temperature,
-                        max_output_tokens=min(2048, request.policy.max_output_tokens),
+                        max_output_tokens=request.policy.max_output_tokens,
                         timeout_seconds=min(rem_sec, request.policy.timeout_seconds),
                         prompt_spec=verify_spec,
                         max_total_calls=request.policy.max_llm_calls,
