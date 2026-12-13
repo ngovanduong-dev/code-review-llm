@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from typing import Any
 
@@ -11,9 +12,13 @@ from pydantic import BaseModel, ValidationError
 from code_review_llm.domain import CallStatus
 from code_review_llm.llm.base import ProviderResponse, compute_usage
 
+_THINK_BLOCK_RE = re.compile(r"<think>[\s\S]*?</think>", re.IGNORECASE)
+_UNCLOSED_THINK_RE = re.compile(r"<think>[\s\S]*$", re.IGNORECASE)
+
 
 def _extract_json_block(text: str) -> str:
-    s = text.strip()
+    s = _THINK_BLOCK_RE.sub("", text).strip()
+    s = _UNCLOSED_THINK_RE.sub("", s).strip()
     if s.startswith("```"):
         lines = s.splitlines()
         if len(lines) >= 2 and lines[0].startswith("```"):
@@ -21,6 +26,11 @@ def _extract_json_block(text: str) -> str:
         if lines and lines[-1].strip() == "```":
             lines = lines[:-1]
         s = "\n".join(lines).strip()
+    if s and not s.startswith("{"):
+        start = s.find("{")
+        end = s.rfind("}")
+        if 0 <= start < end:
+            s = s[start : end + 1].strip()
     return s
 
 
@@ -54,6 +64,7 @@ class OpenAICompatProvider:
                 resolved_model_name=model_name,
                 error_detail=f"Missing API key for provider {self.provider_name}",
                 retryable=False,
+                provider_name=self.provider_name,
             )
 
         schema_json = json.dumps(schema_cls.model_json_schema())
@@ -90,6 +101,7 @@ class OpenAICompatProvider:
                 latency_ms=ms,
                 error_detail=str(exc),
                 retryable=True,
+                provider_name=self.provider_name,
             )
         except httpx.HTTPError as exc:
             ms = int((time.perf_counter() - t0) * 1000)
@@ -99,6 +111,7 @@ class OpenAICompatProvider:
                 latency_ms=ms,
                 error_detail=str(exc),
                 retryable=True,
+                provider_name=self.provider_name,
             )
         finally:
             if owns_client:
@@ -113,6 +126,7 @@ class OpenAICompatProvider:
                 latency_ms=ms,
                 error_detail=f"HTTP {resp.status_code}: {resp.text[:300]}",
                 retryable=True,
+                provider_name=self.provider_name,
             )
         if resp.status_code >= 400:
             return ProviderResponse(
@@ -121,6 +135,7 @@ class OpenAICompatProvider:
                 latency_ms=ms,
                 error_detail=f"HTTP {resp.status_code}: {resp.text[:300]}",
                 retryable=False,
+                provider_name=self.provider_name,
             )
 
         try:
@@ -133,6 +148,7 @@ class OpenAICompatProvider:
                 latency_ms=ms,
                 error_detail=f"Non-JSON HTTP body: {exc}",
                 retryable=False,
+                provider_name=self.provider_name,
             )
 
         usage = data.get("usage") or {}
@@ -150,6 +166,7 @@ class OpenAICompatProvider:
                 latency_ms=ms,
                 error_detail="Model refusal",
                 retryable=False,
+                provider_name=self.provider_name,
             )
         raw_content = _extract_json_block(str(msg.get("content") or ""))
         if not raw_content:
@@ -162,6 +179,7 @@ class OpenAICompatProvider:
                 latency_ms=ms,
                 error_detail="Empty model completion content",
                 retryable=False,
+                provider_name=self.provider_name,
             )
         try:
             parsed = schema_cls.model_validate_json(raw_content)
@@ -176,6 +194,7 @@ class OpenAICompatProvider:
                 latency_ms=ms,
                 error_detail=f"Schema validation error: {exc.error_count()} errors",
                 retryable=False,
+                provider_name=self.provider_name,
             )
 
         return ProviderResponse(
@@ -187,4 +206,5 @@ class OpenAICompatProvider:
             output_tokens=out_tok,
             usage_source=u_src,
             latency_ms=ms,
+            provider_name=self.provider_name,
         )

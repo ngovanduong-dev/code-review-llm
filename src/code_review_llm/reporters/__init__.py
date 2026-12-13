@@ -10,7 +10,7 @@ from code_review_llm.reporters.markdown_reporter import (
     render_markdown_report,
     safe_code_fence,
 )
-from code_review_llm.reporters.redactor import redact_report, redact_text
+from code_review_llm.reporters.redactor import redact_report, redact_run_detail_dict, redact_text
 from code_review_llm.reporters.sarif_reporter import build_sarif_dict, render_sarif_report
 
 __all__ = [
@@ -19,6 +19,7 @@ __all__ = [
     "build_sarif_dict",
     "escape_markdown_text",
     "redact_report",
+    "redact_run_detail_dict",
     "redact_text",
     "render_inline_comment",
     "render_json_report",

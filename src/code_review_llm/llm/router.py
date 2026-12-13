@@ -82,7 +82,7 @@ class RateLimitedRouter:
                 ModelInvocationRecord(
                     attempt_number=attempt_no,
                     call_purpose=purpose,
-                    provider_name=self.provider.provider_name,
+                    provider_name=resp.provider_name or self.provider.provider_name,
                     resolved_model_name=resp.resolved_model_name,
                     payload_hash=payload_hash,
                     call_status=resp.call_status,

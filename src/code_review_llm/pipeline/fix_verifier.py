@@ -1,10 +1,41 @@
 from __future__ import annotations
 
 import ast
+import builtins
+import keyword
 import textwrap
 
 from code_review_llm.analyzers.ast_probes import run_ast_probes_on_source
 from code_review_llm.domain import DiffSide, FixVerificationStatus, ReviewFinding
+
+_KNOWN_BUILTINS = frozenset(dir(builtins)) | frozenset(keyword.kwlist)
+
+
+def _unbound_loaded_names(tree: ast.AST) -> set[str]:
+    defined: set[str] = set()
+    loaded: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            defined.add(node.name)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for arg in node.args.posonlyargs + node.args.args + node.args.kwonlyargs:
+                    defined.add(arg.arg)
+                if node.args.vararg:
+                    defined.add(node.args.vararg.arg)
+                if node.args.kwarg:
+                    defined.add(node.args.kwarg.arg)
+        elif isinstance(node, ast.alias):
+            defined.add(node.asname or node.name.split(".")[0])
+        elif isinstance(node, ast.ExceptHandler) and node.name:
+            defined.add(node.name)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            defined.update(node.names)
+        elif isinstance(node, ast.Name):
+            if isinstance(node.ctx, (ast.Store, ast.Del)):
+                defined.add(node.id)
+            elif isinstance(node.ctx, ast.Load):
+                loaded.add(node.id)
+    return loaded - defined - _KNOWN_BUILTINS
 
 
 def _strip_code_fence(text: str) -> str:
@@ -44,15 +75,24 @@ def verify_suggested_fix(finding: ReviewFinding, head_contents: dict[str, str]) 
     dedented_lines = textwrap.dedent(clean_fix).splitlines()
     if not dedented_lines:
         return FixVerificationStatus.UNVERIFIED
+    orig_non_empty = [
+        ln.strip() for ln in orig_lines[finding.start_line - 1 : finding.end_line] if ln.strip()
+    ]
+    fix_non_empty = [ln.strip() for ln in dedented_lines if ln.strip()]
+    if fix_non_empty in (["pass"], ["..."]) and orig_non_empty not in (["pass"], ["..."]):
+        return FixVerificationStatus.UNVERIFIED
     reindented = [f"{base_indent}{ln}" if ln.strip() else "" for ln in dedented_lines]
 
     patched_lines = orig_lines[: finding.start_line - 1] + reindented + orig_lines[finding.end_line :]
     patched = "\n".join(patched_lines) + ("\n" if src.endswith("\n") else "")
 
     try:
-        ast.parse(src, filename=finding.file_path)
-        ast.parse(patched, filename=finding.file_path)
+        orig_tree = ast.parse(src, filename=finding.file_path)
+        patched_tree = ast.parse(patched, filename=finding.file_path)
     except SyntaxError:
+        return FixVerificationStatus.UNVERIFIED
+
+    if _unbound_loaded_names(patched_tree) - _unbound_loaded_names(orig_tree):
         return FixVerificationStatus.UNVERIFIED
 
     orig_probes = run_ast_probes_on_source(finding.file_path, src)

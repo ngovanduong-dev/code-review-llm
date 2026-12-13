@@ -25,11 +25,10 @@ from code_review_llm.domain import (
 )
 from code_review_llm.ingest import IngestResult, ingest_snapshot_pair
 from code_review_llm.llm import (
-    GeminiProvider,
+    DEFAULT_PROVIDER_MODELS,
     LLMProvider,
-    OpenAICompatProvider,
     ProviderResponse,
-    ReplayProvider,
+    build_provider_from_spec,
 )
 from code_review_llm.pipeline import OrchestratorConfig, ReviewOrchestrator
 from evaluation.metrics import SampleEvalRecord
@@ -210,7 +209,9 @@ class CachingReplayProvider:
             max_output_tokens=max_output_tokens,
             timeout_seconds=timeout_seconds,
         )
-        if resp.call_status == CallStatus.SUCCESS and resp.raw_text:
+        if (resp.call_status == CallStatus.SUCCESS and resp.raw_text) or (
+            resp.call_status == CallStatus.SCHEMA_ERROR
+        ):
             with self.conn:
                 self.conn.execute(
                     """INSERT OR REPLACE INTO llm_response_cache (
@@ -414,32 +415,7 @@ def _should_reuse_checkpoint(
 
 
 def build_provider(provider_name: str) -> LLMProvider | None:
-    low = provider_name.strip().lower()
-    if low in ("", "none"):
-        return None
-    if low == "replay":
-        return ReplayProvider()
-    if low == "gemini":
-        return GeminiProvider()
-    if low == "groq":
-        return OpenAICompatProvider(
-            provider_name="groq",
-            base_url="https://api.groq.com/openai/v1",
-            env_var="GROQ_API_KEY",
-        )
-    if low == "openrouter":
-        return OpenAICompatProvider(
-            provider_name="openrouter",
-            base_url="https://openrouter.ai/api/v1",
-            env_var="OPENROUTER_API_KEY",
-        )
-    if low == "cerebras":
-        return OpenAICompatProvider(
-            provider_name="cerebras",
-            base_url="https://api.cerebras.ai/v1",
-            env_var="CEREBRAS_API_KEY",
-        )
-    raise ValueError(f"Unknown provider: {provider_name}")
+    return build_provider_from_spec(provider_name)
 
 
 def run_experiment(
@@ -560,15 +536,8 @@ def run_zero_call_verify_ablation(
 ) -> tuple[list[SampleEvalRecord], list[SampleEvalRecord], int]:
     if repeat_idx < 1:
         raise ValueError("repeat_idx must be >= 1")
-    default_models = {
-        "replay": "replay-v1",
-        "gemini": "gemini-2.5-flash",
-        "groq": "llama-3.3-70b-versatile",
-        "openrouter": "meta-llama/llama-3.3-70b-instruct:free",
-        "cerebras": "llama-3.3-70b",
-    }
     eff_model = model_name or (
-        default_models.get(provider.provider_name, "replay-v1") if provider else "replay-v1"
+        DEFAULT_PROVIDER_MODELS.get(provider.provider_name, "replay-v1") if provider else "replay-v1"
     )
     base_policy = policy or ReviewPolicy(max_files_limit=20, max_diff_lines=1000)
 

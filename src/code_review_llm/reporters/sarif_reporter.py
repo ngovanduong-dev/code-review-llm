@@ -5,7 +5,15 @@ import json
 import re
 from typing import Any
 
-from code_review_llm.domain import Category, ReviewFinding, ReviewReport, RunStatus, Severity
+from code_review_llm.domain import (
+    Category,
+    ChangeType,
+    DiffSide,
+    ReviewFinding,
+    ReviewReport,
+    RunStatus,
+    Severity,
+)
 from code_review_llm.reporters.json_reporter import sort_findings
 from code_review_llm.reporters.redactor import redact_report
 
@@ -81,6 +89,11 @@ def build_sarif_dict(
     rule_indices: dict[str, int] = {}
     rules_list: list[dict[str, Any]] = []
     results: list[dict[str, Any]] = []
+    deleted_paths = {
+        _norm_uri(cf.old_path)
+        for cf in target.snapshot.files
+        if cf.change_type == ChangeType.DELETED and cf.old_path
+    }
 
     for fnd in findings:
         rule_id = _extract_rule_id(fnd)
@@ -92,10 +105,15 @@ def build_sarif_dict(
             cwe_tag = _RULE_CWE_TAGS.get(rule_id)
             if cwe_tag:
                 tags.append(cwe_tag)
+            short_desc = (
+                f"Code Review LLM {fnd.category.value.title()} {fnd.finding_kind.value.title()}"
+                if rule_id.startswith("CRL-")
+                else fnd.title[:240]
+            )
             rule_obj: dict[str, Any] = {
                 "id": rule_id,
                 "name": rule_id,
-                "shortDescription": {"text": fnd.title[:240]},
+                "shortDescription": {"text": short_desc},
                 "defaultConfiguration": {"level": level},
                 "properties": {"tags": sorted(set(tags))},
             }
@@ -106,27 +124,29 @@ def build_sarif_dict(
         uri = _norm_uri(fnd.file_path)
         line_seed = f"{uri}:{fnd.diff_side.value}:{fnd.start_line}:{fnd.code_evidence}"
         line_hash = hashlib.sha256(line_seed.encode("utf-8")).hexdigest()[:32]
+        is_deleted_left = fnd.diff_side == DiffSide.LEFT and uri in deleted_paths
+        phys_loc: dict[str, Any] = {
+            "artifactLocation": {
+                "uri": uri,
+                "uriBaseId": "%SRCROOT%",
+            }
+        }
+        if not is_deleted_left:
+            phys_loc["region"] = {
+                "startLine": fnd.start_line,
+                "endLine": fnd.end_line,
+                "snippet": {"text": fnd.code_evidence},
+            }
+        msg_text = f"{fnd.title}\n\n{fnd.explanation}"
+        if is_deleted_left:
+            msg_text += f"\n\n(deleted base lines L{fnd.start_line}-L{fnd.end_line})"
         results.append(
             {
                 "ruleId": rule_id,
                 "ruleIndex": rule_indices[rule_id],
                 "level": level,
-                "message": {"text": f"{fnd.title}\n\n{fnd.explanation}"},
-                "locations": [
-                    {
-                        "physicalLocation": {
-                            "artifactLocation": {
-                                "uri": uri,
-                                "uriBaseId": "%SRCROOT%",
-                            },
-                            "region": {
-                                "startLine": fnd.start_line,
-                                "endLine": fnd.end_line,
-                                "snippet": {"text": fnd.code_evidence},
-                            },
-                        }
-                    }
-                ],
+                "message": {"text": msg_text},
+                "locations": [{"physicalLocation": phys_loc}],
                 "partialFingerprints": {
                     "primaryLocationLineHash": line_hash,
                     "codeReviewLlmFingerprint/v1": fnd.issue_fingerprint,

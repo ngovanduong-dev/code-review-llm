@@ -19,7 +19,15 @@ jobs:
           enable-cache: true
       - name: Install dependencies
         run: uv sync --locked
+      - name: Format check
+        run: uv run ruff format --check src tests evaluation
       - name: Lint
         run: uv run ruff check src tests evaluation
+      - name: Type check
+        run: uv run mypy src evaluation
+      - name: Security scan
+        run: uv run bandit -r src evaluation -c configs/bandit.yaml -ll -q
+      - name: Validate dataset
+        run: uv run python -W error::RuntimeWarning -m evaluation.validate_dataset
       - name: Run unit and integration tests
         run: uv run pytest -v

@@ -99,3 +99,44 @@ def test_token_budget_overflow_flags_incomplete_coverage() -> None:
     )
     assert bundle.is_full_coverage is False
     assert "a.py" in bundle.omitted_files or any("Trimmed" in w or "Omitted" in w for w in bundle.warnings)
+
+
+def test_hunk_centered_ast_window_for_long_function_and_import_priority() -> None:
+    body_lines = [f"    step_{i} = {i}" for i in range(1, 115)]
+    base_long = (
+        "from pkg.helpers import target_fn\n\ndef long_worker(x: int) -> int:\n"
+        + "\n".join(body_lines)
+        + "\n    return target_fn(x)\n"
+    )
+    head_lines = list(body_lines)
+    head_lines[95] = "    step_96 = target_fn(x)"
+    head_long = (
+        "from pkg.helpers import target_fn\n\ndef long_worker(x: int) -> int:\n"
+        + "\n".join(head_lines)
+        + "\n    return target_fn(x)\n"
+    )
+
+    ing = ingest_snapshot_pair(
+        "org/demo",
+        base_files={
+            "app.py": base_long,
+            "pkg/helpers.py": "def target_fn(v: int) -> int:\n    return v + 1\n",
+            "other/noise.py": "def target_fn(s: str) -> str:\n    return s\n",
+        },
+        head_files={
+            "app.py": head_long,
+            "pkg/helpers.py": "def target_fn(v: int) -> int:\n    return v + 1\n",
+            "other/noise.py": "def target_fn(s: str) -> str:\n    return s\n",
+        },
+    )
+    bundle = pack_context_budget(
+        ing.parsed_files,
+        ing.base_contents,
+        ing.head_contents,
+        ContextPolicy.DIFF_AST,
+        ReviewPolicy(max_input_tokens=6000),
+    )
+    assert len(bundle.chunks) == 1
+    ctx = bundle.chunks[0].ast_context_text or ""
+    assert "step_96 = target_fn(x)" in ctx
+    assert "pkg/helpers.py:L1: def target_fn(v: int) -> int:" in ctx

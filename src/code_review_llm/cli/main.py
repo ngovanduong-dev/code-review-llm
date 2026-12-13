@@ -21,10 +21,11 @@ from code_review_llm.domain import (
     RunStatus,
 )
 from code_review_llm.ingest import GitHubClient, InputRejectedError, ingest_github_pr, ingest_local_repo
-from code_review_llm.llm import GeminiProvider, LLMProvider, OpenAICompatProvider, ReplayProvider
+from code_review_llm.llm import LLMProvider, build_provider_from_spec
 from code_review_llm.pipeline import OrchestratorConfig, ReviewOrchestrator, save_review_run
 from code_review_llm.reporters import (
     GitHubPublisher,
+    redact_run_detail_dict,
     render_json_report,
     render_markdown_report,
     render_sarif_report,
@@ -41,41 +42,27 @@ class ReportFormat(StrEnum):
 
 
 def _build_provider(provider_name: str) -> LLMProvider | None:
-    low = provider_name.strip().lower()
-    if low in ("none", ""):
-        return None
-    if low == "replay":
-        return ReplayProvider()
-    if low == "gemini":
-        return GeminiProvider()
-    if low == "groq":
-        return OpenAICompatProvider(
-            provider_name="groq",
-            base_url="https://api.groq.com/openai/v1",
-            env_var="GROQ_API_KEY",
-        )
-    if low == "openrouter":
-        return OpenAICompatProvider(
-            provider_name="openrouter",
-            base_url="https://openrouter.ai/api/v1",
-            env_var="OPENROUTER_API_KEY",
-        )
-    if low == "cerebras":
-        return OpenAICompatProvider(
-            provider_name="cerebras",
-            base_url="https://api.cerebras.ai/v1",
-            env_var="CEREBRAS_API_KEY",
-        )
-    raise typer.BadParameter(f"Unknown provider: {provider_name}")
+    try:
+        return build_provider_from_spec(provider_name)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
 
 
-def _delete_local_artifact(storage_uri: str) -> bool:
+def _delete_local_artifact(storage_uri: str, allowed_root: Path | None = None) -> bool:
     if storage_uri.startswith("file://"):
         parsed = urlparse(storage_uri)
         raw = url2pathname(parsed.path)
     else:
         raw = storage_uri
     target = Path(raw)
+    if target.is_symlink():
+        return False
+    if allowed_root is not None:
+        try:
+            if not target.resolve(strict=False).is_relative_to(allowed_root.resolve()):
+                return False
+        except OSError:
+            return False
     if not target.exists():
         return True
     if target.is_dir():
@@ -243,7 +230,7 @@ def export_cmd(
     if detail is None:
         typer.echo(f"Run #{run_id} not found", err=True)
         raise typer.Exit(code=1)
-    payload = json.dumps(detail, indent=2)
+    payload = json.dumps(redact_run_detail_dict(detail), indent=2)
     if output:
         out_path = Path(output)
         out_path.parent.mkdir(parents=True, exist_ok=True)

@@ -2,6 +2,7 @@ from code_review_llm.context.budgeter import (
     ContextBundle,
     ContextChunk,
     estimate_tokens,
+    pack_context_batches,
     pack_context_budget,
 )
 from code_review_llm.context.extractor import (
@@ -19,5 +20,6 @@ __all__ = [
     "build_hunk_context",
     "estimate_tokens",
     "extract_ast_index",
+    "pack_context_batches",
     "pack_context_budget",
 ]

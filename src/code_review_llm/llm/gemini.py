@@ -47,6 +47,7 @@ class GeminiProvider:
                 max_output_tokens=max_output_tokens,
                 response_mime_type="application/json",
                 response_schema=schema_cls,
+                http_options=types.HttpOptions(timeout=max(1000, int(timeout_seconds) * 1000)),
             )
             resp = client.models.generate_content(
                 model=model_name,
@@ -63,6 +64,7 @@ class GeminiProvider:
                     latency_ms=ms,
                     error_detail=str(exc),
                     retryable=True,
+                    provider_name=self.provider_name,
                 )
             retryable = code in (429, 500, 502, 503)
             return ProviderResponse(
@@ -71,6 +73,7 @@ class GeminiProvider:
                 latency_ms=ms,
                 error_detail=str(exc),
                 retryable=retryable,
+                provider_name=self.provider_name,
             )
         except TimeoutError as exc:
             ms = int((time.perf_counter() - t0) * 1000)
@@ -80,6 +83,7 @@ class GeminiProvider:
                 latency_ms=ms,
                 error_detail=str(exc),
                 retryable=True,
+                provider_name=self.provider_name,
             )
         except Exception as exc:
             ms = int((time.perf_counter() - t0) * 1000)
@@ -89,6 +93,7 @@ class GeminiProvider:
                 latency_ms=ms,
                 error_detail=str(exc),
                 retryable=False,
+                provider_name=self.provider_name,
             )
 
         ms = int((time.perf_counter() - t0) * 1000)
@@ -109,6 +114,7 @@ class GeminiProvider:
                 latency_ms=ms,
                 error_detail="Empty or safety-refused Gemini response",
                 retryable=False,
+                provider_name=self.provider_name,
             )
         try:
             parsed = schema_cls.model_validate_json(raw_text)
@@ -123,6 +129,7 @@ class GeminiProvider:
                 latency_ms=ms,
                 error_detail=f"Schema validation failed: {exc.error_count()} errors",
                 retryable=False,
+                provider_name=self.provider_name,
             )
         return ProviderResponse(
             call_status=CallStatus.SUCCESS,
@@ -133,4 +140,5 @@ class GeminiProvider:
             output_tokens=out_tok,
             usage_source=u_src,
             latency_ms=ms,
+            provider_name=self.provider_name,
         )

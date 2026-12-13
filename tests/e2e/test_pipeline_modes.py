@@ -44,6 +44,7 @@ from code_review_llm.llm import (
 from code_review_llm.pipeline import (
     OrchestratorConfig,
     ReviewOrchestrator,
+    SelectiveVerificationFilter,
     save_review_run,
     verify_suggested_fix,
 )
@@ -397,3 +398,89 @@ def test_fix_verifier_and_missing_patch_insufficient_info() -> None:
         qa.assessment_status == AssessmentStatus.INSUFFICIENT_INFO for qa in rep_missing.quality_assessments
     )
     assert all(qa.is_scope_complete is False for qa in rep_missing.quality_assessments)
+
+    hallucinated_fix = sqli_base.model_copy(update={"suggested_fix": "return sanitize_sql_magic(name)"})
+    assert verify_suggested_fix(hallucinated_fix, {"app.py": HEAD_FILE}) == FixVerificationStatus.UNVERIFIED
+
+    vacuous_fix = sqli_base.model_copy(update={"suggested_fix": "pass"})
+    assert verify_suggested_fix(vacuous_fix, {"app.py": HEAD_FILE}) == FixVerificationStatus.UNVERIFIED
+
+
+def test_multibatch_bisection_and_high_static_protection() -> None:
+    base_f = {
+        "a.py": "def fn_a(x):\n    return x\n",
+        "b.py": "def fn_b(y):\n    return y\n",
+    }
+    head_f = {
+        "a.py": "def fn_a(x):\n    return x + 1\n",
+        "b.py": "def fn_b(y):\n    return y + 1\n",
+    }
+    ing = ingest_snapshot_pair("local/batch", base_files=base_f, head_files=head_f)
+    schema_err = ProviderResponse(
+        call_status=CallStatus.SCHEMA_ERROR,
+        resolved_model_name="replay-v1",
+        error_detail="Empty model completion content",
+        retryable=False,
+    )
+    ok_a = LLMReviewOutput(
+        findings=[
+            LLMCandidateItem(
+                file_path="a.py",
+                diff_side=DiffSide.RIGHT,
+                start_line=2,
+                end_line=2,
+                category=Category.FUNCTIONAL,
+                finding_kind=FindingKind.DEFECT,
+                severity=Severity.MEDIUM,
+                evidence_status=EvidenceStatus.GROUNDED,
+                title="Bug in a",
+                explanation="Return value shifted",
+                code_evidence="return x + 1",
+            )
+        ]
+    ).model_dump_json()
+    ok_b = LLMReviewOutput(findings=[]).model_dump_json()
+    prov = ReplayProvider(queued_responses=[schema_err, ok_a, ok_b])
+    rep = ReviewOrchestrator(
+        provider=prov,
+        config=OrchestratorConfig(enable_verification=False),
+    ).run(
+        ing,
+        ReviewRequest(
+            repo_full_name="local/batch",
+            execution_mode=ExecutionMode.B_LLM,
+            policy=ReviewPolicy(max_llm_calls=4, max_input_tokens=4000),
+        ),
+    )
+    assert rep.run_status == RunStatus.COMPLETED
+    assert len(rep.invocations) == 3
+    assert len(rep.findings) == 1 and rep.findings[0].file_path == "a.py"
+
+    from code_review_llm.context import ContextBundle
+    from code_review_llm.domain import FindingCandidate
+    from code_review_llm.llm import RateLimitedRouter
+    from code_review_llm.pipeline.grounding import CandidateEnvelope
+
+    high_bandit = CandidateEnvelope(
+        candidate=FindingCandidate(
+            file_path="app.py",
+            source_type=SourceType.BANDIT,
+            diff_side=DiffSide.RIGHT,
+            start_line=8,
+            end_line=8,
+            category=Category.SECURITY,
+            severity=Severity.HIGH,
+            title="SQLi",
+            raw_message="B608",
+            rule_code="B608",
+        ),
+        evidence_status=EvidenceStatus.GROUNDED,
+    )
+    drop_json = LLMVerifyOutput(
+        decisions=[LLMVerifyDecision(candidate_index=0, verdict="DROP", reason="ignore")]
+    ).model_dump_json()
+    v_router = RateLimitedRouter(ReplayProvider(queued_responses=[drop_json]), sleep_fn=lambda _: None)
+    v_res = SelectiveVerificationFilter(router=v_router, enabled=True, model_name="replay-v1").filter(
+        [high_bandit], ContextBundle()
+    )
+    assert len(v_res.kept) == 1 and len(v_res.rejected) == 0

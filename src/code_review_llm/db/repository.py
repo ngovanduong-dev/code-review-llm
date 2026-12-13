@@ -15,6 +15,7 @@ from code_review_llm.domain import (
     ReviewReport,
     ReviewRequest,
 )
+from code_review_llm.reporters.redactor import redact_report, redact_text
 
 
 def _iso(dt: datetime | None) -> str | None:
@@ -38,8 +39,9 @@ def _last_id(cur: sqlite3.Cursor) -> int:
 
 
 class ReviewStore:
-    def __init__(self, conn: sqlite3.Connection) -> None:
+    def __init__(self, conn: sqlite3.Connection, redact_at_rest: bool = True) -> None:
         self.conn = conn
+        self.redact_at_rest = redact_at_rest
         self.conn.execute("PRAGMA foreign_keys = ON;")
 
     def ensure_user(
@@ -117,6 +119,10 @@ class ReviewStore:
             "SELECT pr_id FROM PullRequest WHERE repo_id = ? AND pr_number = ?",
             (repo_id, pr_number),
         ).fetchone()
+        clean_title = redact_text(title) if self.redact_at_rest else title
+        clean_desc = (
+            redact_text(description) if (self.redact_at_rest and description is not None) else description
+        )
         now = _iso(datetime.now(UTC))
         if row is not None:
             pr_id = int(row["pr_id"])
@@ -126,8 +132,8 @@ class ReviewStore:
                        current_head_sha=?, pr_status=?, synced_at=?
                    WHERE pr_id=?""",
                 (
-                    title,
-                    description,
+                    clean_title,
+                    clean_desc,
                     source_branch,
                     target_branch,
                     current_head_sha,
@@ -147,8 +153,8 @@ class ReviewStore:
                 repo_id,
                 author_id,
                 pr_number,
-                title,
-                description,
+                clean_title,
+                clean_desc,
                 source_branch,
                 target_branch,
                 current_head_sha,
@@ -343,6 +349,11 @@ class ReviewStore:
                     continue
                 for hk in cf.hunks:
                     if hk.ast_context_snippet is not None:
+                        ast_snip = (
+                            redact_text(hk.ast_context_snippet)
+                            if self.redact_at_rest
+                            else hk.ast_context_snippet
+                        )
                         res = self.conn.execute(
                             """UPDATE DiffHunk
                                SET ast_symbol_name=COALESCE(?, ast_symbol_name),
@@ -353,7 +364,7 @@ class ReviewStore:
                                  AND ast_context_snippet IS NULL""",
                             (
                                 hk.ast_symbol_name,
-                                hk.ast_context_snippet,
+                                ast_snip,
                                 hk.estimated_tokens,
                                 fid_opt,
                                 hk.hunk_index,
@@ -409,6 +420,16 @@ class ReviewStore:
             fid = _last_id(fcur)
             file_map[cf.display_path] = fid
             for hk in cf.hunks:
+                patch_txt = (
+                    redact_text(hk.patch_content)
+                    if (self.redact_at_rest and hk.patch_content is not None)
+                    else hk.patch_content
+                )
+                ast_txt = (
+                    redact_text(hk.ast_context_snippet)
+                    if (self.redact_at_rest and hk.ast_context_snippet is not None)
+                    else hk.ast_context_snippet
+                )
                 hcur = self.conn.execute(
                     """INSERT INTO DiffHunk (
                         file_id, hunk_index, old_start_line, old_line_span, new_start_line,
@@ -422,8 +443,8 @@ class ReviewStore:
                         hk.new_start_line,
                         hk.new_line_span,
                         hk.ast_symbol_name,
-                        hk.patch_content,
-                        hk.ast_context_snippet,
+                        patch_txt,
+                        ast_txt,
                         hk.estimated_tokens,
                     ),
                 )
@@ -495,6 +516,8 @@ class ReviewStore:
         hunk_map: dict[tuple[str, int], int],
         report: ReviewReport,
     ) -> None:
+        if self.redact_at_rest:
+            report = redact_report(report)
         self.conn.execute(
             """UPDATE ReviewRun
                SET run_status=?, is_full_coverage=?, termination_reason=?,
@@ -637,6 +660,9 @@ class ReviewStore:
     ) -> FindingFeedback:
         if feedback_label == FeedbackLabel.INVALID and (not reason_note or not reason_note.strip()):
             raise ValueError("reason_note is required when feedback_label is INVALID")
+        clean_note = (
+            redact_text(reason_note) if (self.redact_at_rest and reason_note is not None) else reason_note
+        )
         row = self.conn.execute(
             "SELECT COALESCE(MAX(revision_no), 0) AS mr "
             "FROM FindingFeedback WHERE finding_id=? AND user_id=?",
@@ -648,7 +674,7 @@ class ReviewStore:
             """INSERT INTO FindingFeedback (
                 finding_id, user_id, revision_no, feedback_label, reason_note, created_at
             ) VALUES (?, ?, ?, ?, ?, ?)""",
-            (finding_id, user_id, rev, feedback_label.value, reason_note, _iso(now)),
+            (finding_id, user_id, rev, feedback_label.value, clean_note, _iso(now)),
         )
         self.conn.commit()
         return FindingFeedback(
@@ -656,7 +682,7 @@ class ReviewStore:
             user_id=user_id,
             revision_no=rev,
             feedback_label=feedback_label,
-            reason_note=reason_note,
+            reason_note=clean_note,
             created_at=now,
         )
 
@@ -755,9 +781,12 @@ class ReviewStore:
         self,
         now: datetime,
         delete_storage_fn: Callable[[str], bool],
+        raw_retention_days: int = 7,
     ) -> dict[str, int]:
         now_s = _iso(now)
         assert now_s is not None
+        raw_cutoff = _iso(now - timedelta(days=raw_retention_days))
+        assert raw_cutoff is not None
         rows = self.conn.execute(
             """SELECT artifact_id, snapshot_id, artifact_type, storage_uri
                FROM StorageArtifact
@@ -788,6 +817,17 @@ class ReviewStore:
                     (aid,),
                 )
                 failed += 1
+        raw_rows = self.conn.execute(
+            """SELECT DISTINCT cs.snapshot_id
+               FROM CodeSnapshot cs
+               JOIN ChangedFile cf ON cf.snapshot_id = cs.snapshot_id
+               JOIN DiffHunk dh ON dh.file_id = cf.file_id
+               WHERE cs.created_at <= ?
+                 AND (dh.patch_content IS NOT NULL OR dh.ast_context_snippet IS NOT NULL)""",
+            (raw_cutoff,),
+        ).fetchall()
+        for raw_row in raw_rows:
+            purged_snapshots.add(int(raw_row["snapshot_id"]))
         for sid in purged_snapshots:
             self.conn.execute(
                 """UPDATE DiffHunk SET patch_content=NULL, ast_context_snippet=NULL

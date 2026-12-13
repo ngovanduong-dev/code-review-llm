@@ -636,3 +636,109 @@ def test_github_ingest_and_cli_exclude_globs(tmp_path: Path) -> None:
     payload = json.loads(cli_res.stdout)
     assert payload["run_status"] == "COMPLETED"
     assert payload["is_full_coverage"] is True
+
+
+@respx.mock
+def test_github_ingest_fetches_unchanged_imported_context() -> None:
+    base_sha = "1" * 40
+    head_sha = "2" * 40
+    mb_sha = "3" * 40
+    repo = "org/cross"
+
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/5").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "number": 5,
+                "title": "Use helper",
+                "state": "open",
+                "base": {"sha": base_sha, "ref": "main", "repo": {"full_name": repo}},
+                "head": {"sha": head_sha, "ref": "feat/use", "repo": {"full_name": repo}},
+            },
+        )
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/compare/{base_sha}...{head_sha}").mock(
+        return_value=httpx.Response(200, json={"merge_base_commit": {"sha": mb_sha}})
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/5/files", params={"per_page": "100"}).mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {
+                    "filename": "svc.py",
+                    "status": "modified",
+                    "additions": 1,
+                    "deletions": 1,
+                    "patch": (
+                        "@@ -1,3 +1,3 @@\n"
+                        " from billing.rates import fee\n"
+                        " def calc(x):\n"
+                        "-    return fee(x)\n"
+                        "+    return fee(x + 1)"
+                    ),
+                }
+            ],
+        )
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/contents/svc.py", params={"ref": mb_sha}).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "encoding": "base64",
+                "content": _b64("from billing.rates import fee\ndef calc(x):\n    return fee(x)\n"),
+            },
+        )
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/contents/svc.py", params={"ref": head_sha}).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "encoding": "base64",
+                "content": _b64("from billing.rates import fee\ndef calc(x):\n    return fee(x + 1)\n"),
+            },
+        )
+    )
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/billing/rates.py", params={"ref": head_sha}
+    ).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "encoding": "base64",
+                "content": _b64("def fee(cents: int) -> int:\n    return cents + 5\n"),
+            },
+        )
+    )
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/billing/rates/__init__.py",
+        params={"ref": head_sha},
+    ).mock(return_value=httpx.Response(404))
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/src/billing/rates.py",
+        params={"ref": head_sha},
+    ).mock(return_value=httpx.Response(404))
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/src/billing/rates/__init__.py",
+        params={"ref": head_sha},
+    ).mock(return_value=httpx.Response(404))
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/billing/rates/fee.py",
+        params={"ref": head_sha},
+    ).mock(return_value=httpx.Response(404))
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/src/billing/rates/fee.py",
+        params={"ref": head_sha},
+    ).mock(return_value=httpx.Response(404))
+
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/billing/rates/fee/__init__.py",
+        params={"ref": head_sha},
+    ).mock(return_value=httpx.Response(404))
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/src/billing/rates/fee/__init__.py",
+        params={"ref": head_sha},
+    ).mock(return_value=httpx.Response(404))
+
+    client = GitHubClient(GitHubConfig(token="tok-cross"))
+    ingest, _meta = ingest_github_pr(repo, 5, client=client)
+    assert "billing/rates.py" in ingest.head_contents

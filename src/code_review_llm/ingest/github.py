@@ -13,7 +13,13 @@ import httpx
 
 from code_review_llm.diff.parser import _detect_language
 from code_review_llm.domain import ChangedFile, ChangeType, InputSource, PatchStatus, ReviewPolicy
-from code_review_llm.ingest.local import IngestResult, InputRejectedError, _is_excluded, build_ingest_result
+from code_review_llm.ingest.local import (
+    IngestResult,
+    InputRejectedError,
+    _is_excluded,
+    build_ingest_result,
+    discover_imported_module_paths,
+)
 
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _LINK_NEXT_RE = re.compile(r'<([^>]+)>;\s*rel="next"')
@@ -427,6 +433,22 @@ def ingest_github_pr(
                         is_supported=True,
                     )
                 )
+
+    if head_contents:
+        extra_fetched = 0
+        for cand_path in discover_imported_module_paths(head_contents):
+            if extra_fetched >= 8:
+                break
+            if cand_path in head_contents or _is_excluded(cand_path, pol.exclude_globs):
+                continue
+            try:
+                _validate_rel_path(cand_path)
+                c_txt = gh.get_file_content(repo_full_name, cand_path, head_sha)
+            except (GitHubAPIError, httpx.HTTPError, InputRejectedError):
+                continue
+            if c_txt is not None and len(c_txt.encode("utf-8")) <= 65_536:
+                head_contents[cand_path] = c_txt
+                extra_fetched += 1
 
     combined_diff = "\n".join(diff_blocks)
     result = build_ingest_result(

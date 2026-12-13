@@ -10,6 +10,8 @@ from code_review_llm.domain import (
     FilterStatus,
     FindingCandidate,
     ModelInvocationRecord,
+    Severity,
+    SourceType,
 )
 from code_review_llm.llm import LLMVerifyOutput, RateLimitedRouter
 from code_review_llm.pipeline.grounding import CandidateEnvelope
@@ -101,7 +103,10 @@ class SelectiveVerificationFilter:
         rejected: list[FindingCandidate] = []
         for idx, env in enumerate(to_verify):
             dec = decision_map.get(idx)
-            if dec is None or dec.verdict == "KEEP":
+            is_high_static = (
+                env.candidate.source_type != SourceType.LLM and env.candidate.severity == Severity.HIGH
+            )
+            if dec is None or dec.verdict == "KEEP" or (is_high_static and dec.verdict == "DROP"):
                 kept.append(env)
             elif dec.verdict == "NEEDS_VERIFICATION":
                 kept.append(

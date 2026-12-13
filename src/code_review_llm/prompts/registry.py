@@ -14,9 +14,10 @@ from code_review_llm.domain import FindingCandidate
 
 PROMPTS_DIR = resolve_config_dir() / "prompts"
 
-_CLOSE_UNTRUSTED_RE = re.compile(r"</untrusted_[a-z0-9_]+\s*>", re.IGNORECASE)
-_OPEN_UNTRUSTED_RE = re.compile(r"<untrusted_[a-z0-9_]+\s*>", re.IGNORECASE)
-_DELIMITER_TAG_RE = re.compile(r"<(/?(?:static_signals|candidates)\b[^>]*)>", re.IGNORECASE)
+_CLOSE_UNTRUSTED_RE = re.compile(r"</\s*untrusted_[a-z0-9_]+[^>]*>", re.IGNORECASE)
+_OPEN_UNTRUSTED_RE = re.compile(r"<\s*untrusted_[a-z0-9_]+[^>]*>", re.IGNORECASE)
+_DELIMITER_TAG_RE = re.compile(r"<(/?\s*(?:static_signals|candidates)\b[^>]*)>", re.IGNORECASE)
+_PROMPT_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 def _sanitize_fence(text: str) -> str:
@@ -36,8 +37,12 @@ class PromptSpec:
 
 
 def load_prompt_spec(name: str, prompts_dir: Path | None = None) -> PromptSpec:
-    base = prompts_dir or (resolve_config_dir() / "prompts")
-    path = base / f"{name}.yaml"
+    if not _PROMPT_NAME_RE.match(name):
+        raise ValueError(f"Invalid prompt template name: {name}")
+    base = (prompts_dir or (resolve_config_dir() / "prompts")).resolve()
+    path = (base / f"{name}.yaml").resolve()
+    if not path.is_relative_to(base):
+        raise ValueError(f"Invalid prompt template path: {name}")
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     raw_hash = hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()
     return PromptSpec(
@@ -64,8 +69,8 @@ def render_review_prompt(
     static_section = ""
     if static_candidates:
         lines = [
-            f"- {c.file_path}:L{c.start_line}-{c.end_line} "
-            f"[{c.source_type.value}/{c.rule_code}] {c.raw_message}"
+            f"- {_sanitize_fence(c.file_path)}:L{c.start_line}-{c.end_line} "
+            f"[{c.source_type.value}/{_sanitize_fence(c.rule_code or '')}] {_sanitize_fence(c.raw_message)}"
             for c in static_candidates
         ]
         static_section = "<static_signals>\n" + "\n".join(lines) + "\n</static_signals>\n"
