@@ -340,3 +340,10 @@ def test_sqlite_redaction_at_rest_and_cli_export_redaction(tmp_path: Path) -> No
     fb = safe_store.add_feedback(int(f_row["finding_id"]), uid, FeedbackLabel.INVALID, f"Note {secret_tok}")
     assert secret_tok not in (fb.reason_note or "")
     conn.close()
+
+
+def test_redact_text_redacts_google_ai_studio_aq_token() -> None:
+    fake_aq = "AQ." + "AbCdEf0123456789_-XyZ" * 2
+    cleaned = redact_text(f"header GEMINI_API_KEY={fake_aq} done")
+    assert fake_aq not in cleaned
+    assert "[REDACTED]" in cleaned

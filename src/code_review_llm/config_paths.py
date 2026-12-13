@@ -19,3 +19,30 @@ def resolve_config_dir() -> Path:
     if cwd_dir.is_dir():
         return cwd_dir
     return repo_dir
+
+
+def load_dotenv_if_present(dotenv_path: Path | None = None) -> Path | None:
+    if dotenv_path is None and "PYTEST_CURRENT_TEST" in os.environ:
+        return None
+    candidates: list[Path]
+    if dotenv_path is not None:
+        candidates = [dotenv_path]
+    else:
+        pkg_root = Path(__file__).resolve().parents[2]
+        candidates = [Path.cwd().resolve() / ".env", pkg_root / ".env"]
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        for raw_line in candidate.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, val = line.partition("=")
+            key = key.strip()
+            val = val.strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+                val = val[1:-1]
+            if key:
+                os.environ.setdefault(key, val)
+        return candidate
+    return None

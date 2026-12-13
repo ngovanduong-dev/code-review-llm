@@ -1,4 +1,6 @@
 import json
+import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -6,18 +8,21 @@ import pytest
 import respx
 from google.genai import errors as genai_errors
 
+from code_review_llm.config_paths import load_dotenv_if_present
 from code_review_llm.context import ContextBundle, ContextChunk
 from code_review_llm.domain import CallPurpose, CallStatus, UsageSource
 from code_review_llm.llm import (
     FallbackProvider,
     GeminiProvider,
     LLMReviewOutput,
+    LLMVerifyOutput,
     OpenAICompatProvider,
     ProviderResponse,
     RateLimitedRouter,
     ReplayProvider,
     build_provider_from_spec,
 )
+from code_review_llm.llm.gemini import _build_gemini_response_schema
 from code_review_llm.prompts import load_prompt_spec, render_review_prompt
 
 
@@ -279,3 +284,79 @@ def test_fallback_provider_and_auto_chain(monkeypatch: pytest.MonkeyPatch) -> No
     assert isinstance(auto_p, FallbackProvider)
     assert auto_p.provider_name == "gemini"
     assert isinstance(build_provider_from_spec("gemini,cerebras"), FallbackProvider)
+
+
+def test_gemini_schema_sanitizer_handles_defs_refs_and_exclusive_bounds() -> None:
+    review_schema = _build_gemini_response_schema(LLMReviewOutput)
+    verify_schema = _build_gemini_response_schema(LLMVerifyOutput)
+    for raw in (review_schema, verify_schema):
+        dumped = json.dumps(raw)
+        assert '"$defs"' not in dumped
+        assert '"$ref"' not in dumped
+        assert '"additionalProperties"' not in dumped
+        assert '"exclusiveMinimum"' not in dumped
+        assert '"exclusiveMaximum"' not in dumped
+    item_props = review_schema["properties"]["findings"]["items"]["properties"]
+    assert item_props["title"]["type"] == "string"
+    assert item_props["start_line"]["minimum"] == 1
+    assert item_props["end_line"]["minimum"] == 1
+    verify_props = verify_schema["properties"]["decisions"]["items"]["properties"]
+    assert verify_props["candidate_index"]["minimum"] == 0
+
+
+def test_auto_provider_gemini_intra_model_failover(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-g-key")
+    monkeypatch.setenv("CODE_REVIEW_LLM_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("CEREBRAS_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+
+    auto_p = build_provider_from_spec("auto")
+    assert isinstance(auto_p, FallbackProvider)
+    assert auto_p.provider_name == "gemini"
+
+    seen_models: list[str] = []
+
+    def _fake_gen(
+        self: GeminiProvider,
+        system_prompt: str,
+        user_prompt: str,
+        schema_cls: type[LLMReviewOutput],
+        model_name: str = "gemini-2.5-flash",
+        temperature: float = 0.1,
+        max_output_tokens: int = 4096,
+        timeout_seconds: int = 60,
+    ) -> ProviderResponse:
+        seen_models.append(model_name)
+        if model_name == "gemini-3.5-flash-lite":
+            return ProviderResponse(
+                call_status=CallStatus.PROVIDER_ERROR,
+                resolved_model_name=model_name,
+                error_detail="temporary 503",
+                retryable=True,
+                provider_name="gemini",
+            )
+        return ProviderResponse(
+            call_status=CallStatus.SUCCESS,
+            resolved_model_name=model_name,
+            parsed=LLMReviewOutput(findings=[]),
+            usage_source=UsageSource.ACTUAL,
+            provider_name="gemini",
+        )
+
+    monkeypatch.setattr(GeminiProvider, "generate_structured", _fake_gen)
+    resp = auto_p.generate_structured("sys", "usr", LLMReviewOutput, model_name="gemini-3.5-flash-lite")
+    assert resp.call_status == CallStatus.SUCCESS
+    assert seen_models == ["gemini-3.5-flash-lite", "gemini-2.5-flash"]
+
+
+def test_load_dotenv_if_present(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert load_dotenv_if_present() is None
+    env_file = tmp_path / ".env"
+    env_file.write_text('# comment\nTEST_CR_LLM_KEY="val_123"\nTEST_CR_EMPTY=\n', encoding="utf-8")
+    monkeypatch.delenv("TEST_CR_LLM_KEY", raising=False)
+    monkeypatch.delenv("TEST_CR_EMPTY", raising=False)
+    loaded = load_dotenv_if_present(env_file)
+    assert loaded == env_file
+    assert os.environ["TEST_CR_LLM_KEY"] == "val_123"
+    assert os.environ["TEST_CR_EMPTY"] == ""

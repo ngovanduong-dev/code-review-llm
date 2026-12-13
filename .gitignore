@@ -17,6 +17,7 @@ htmlcov/
 *.db-shm
 .env
 .env.*
+!.env.example
 /artifacts/
 /reports/
 /logs/

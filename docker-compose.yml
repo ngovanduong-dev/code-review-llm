@@ -4,6 +4,12 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      CEREBRAS_API_KEY: ${CEREBRAS_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      CODE_REVIEW_LLM_MODEL: ${CODE_REVIEW_LLM_MODEL:-gemini-3.5-flash-lite}
       CODE_REVIEW_LLM_WEBHOOK_SECRET: ${CODE_REVIEW_LLM_WEBHOOK_SECRET:-}
     volumes:
       - code_review_llm_data:/data

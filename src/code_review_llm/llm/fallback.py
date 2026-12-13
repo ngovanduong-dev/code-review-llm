@@ -44,8 +44,16 @@ class FallbackProvider:
         timeout_seconds: int = 60,
     ) -> ProviderResponse:
         last_resp: ProviderResponse | None = None
+        tried: set[tuple[str, str]] = set()
         for idx, (provider, default_model) in enumerate(self._entries):
             eff_model = (model_name or default_model) if idx == 0 else default_model
+            if (
+                idx > 0
+                and provider.provider_name == "gemini"
+                and (provider.provider_name, eff_model) in tried
+            ):
+                eff_model = "gemini-2.5-flash" if eff_model != "gemini-2.5-flash" else "gemini-3.5-flash-lite"
+            tried.add((provider.provider_name, eff_model))
             resp = provider.generate_structured(
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
@@ -103,6 +111,17 @@ def _build_single_provider(name: str) -> LLMProvider:
     raise ValueError(f"Unknown provider: {name}")
 
 
+def _auto_entries_for_provider(provider_name: str) -> list[tuple[LLMProvider, str]]:
+    if provider_name == "gemini":
+        preferred = os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip()
+        if preferred == "gemini-3.5-flash-lite":
+            models = ("gemini-3.5-flash-lite", "gemini-2.5-flash")
+        else:
+            models = ("gemini-2.5-flash", "gemini-3.5-flash-lite")
+        return [(_build_single_provider("gemini"), m) for m in models]
+    return [(_build_single_provider(provider_name), DEFAULT_PROVIDER_MODELS[provider_name])]
+
+
 def build_provider_from_spec(provider_spec: str) -> LLMProvider | None:
     low = provider_spec.strip().lower()
     if low in ("none", ""):
@@ -111,9 +130,12 @@ def build_provider_from_spec(provider_spec: str) -> LLMProvider | None:
         configured = [p for p, env_var in _AUTO_PRIORITY if os.environ.get(env_var, "").strip()]
         if not configured:
             configured = ["gemini", "groq", "cerebras"]
-        if len(configured) == 1:
-            return _build_single_provider(configured[0])
-        return FallbackProvider([(_build_single_provider(p), DEFAULT_PROVIDER_MODELS[p]) for p in configured])
+        entries: list[tuple[LLMProvider, str]] = []
+        for p in configured:
+            entries.extend(_auto_entries_for_provider(p))
+        if len(entries) == 1:
+            return entries[0][0]
+        return FallbackProvider(entries)
     if "," in low:
         parts = [p.strip() for p in low.split(",") if p.strip()]
         if not parts:

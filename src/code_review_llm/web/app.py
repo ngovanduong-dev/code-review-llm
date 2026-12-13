@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from code_review_llm.config_paths import load_dotenv_if_present
 from code_review_llm.db import ReviewStore, init_schema, open_connection
 from code_review_llm.domain import Category, ExecutionMode, FeedbackLabel, RunStatus
 from code_review_llm.ingest import WebhookAuthError, process_github_webhook
@@ -113,6 +114,7 @@ def create_app(
     webhook_secret: str | None = None,
     allow_fork_prs: bool = False,
 ) -> FastAPI:
+    load_dotenv_if_present()
     db_target = str(db_path)
     is_memory = db_target == ":memory:"
     lock = threading.Lock()

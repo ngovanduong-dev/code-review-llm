@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import sqlite3
 import time
 from collections import Counter
@@ -12,6 +13,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from code_review_llm.analyzers import DifferentialStaticEngine, StaticToolOutput
+from code_review_llm.config_paths import load_dotenv_if_present
 from code_review_llm.diff import ParsedFileDiff
 from code_review_llm.domain import (
     CallStatus,
@@ -601,6 +603,7 @@ def run_zero_call_verify_ablation(
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_dotenv_if_present()
     parser = argparse.ArgumentParser(description="Run checkpointed Code Review LLM benchmark experiments.")
     parser.add_argument("dataset_dir", nargs="?", default="datasets/pyrevbench_120")
     parser.add_argument("checkpoint_db", nargs="?", default="eval_checkpoints.db")
@@ -625,6 +628,9 @@ def main(argv: list[str] | None = None) -> int:
     split_val: Literal["dev", "test", "all"] = ns.split
     repeat_idx = int(ns.repeat_idx)
     exp_id = ns.experiment_id or f"cli_{mode.value}_{split_val}"
+    effective_model = ns.model
+    if effective_model is None and ns.provider.strip().lower() not in ("none", "replay"):
+        effective_model = os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip() or None
     policy = ReviewPolicy(
         max_files_limit=20,
         max_diff_lines=1000,
@@ -640,7 +646,7 @@ def main(argv: list[str] | None = None) -> int:
             mode=mode,
             context_policy=context_policy,
             provider=raw_provider,
-            model_name=ns.model,
+            model_name=effective_model,
             split=split_val,
             policy=policy,
             repeat_idx=repeat_idx,
@@ -670,7 +676,7 @@ def main(argv: list[str] | None = None) -> int:
             context_policy=context_policy,
             verify_enabled=not ns.no_verify,
             provider=caching_provider,
-            model_name=ns.model,
+            model_name=effective_model,
             split=split_val,
             policy=policy,
             rpm_limit=ns.rpm_limit,

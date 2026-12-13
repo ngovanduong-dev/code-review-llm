@@ -21,6 +21,7 @@ _KNOWN_TOKEN_RE = re.compile(
     r"|gsk_[A-Za-z0-9_]{20,}"
     r"|xox[baprs]-[A-Za-z0-9-]{10,}"
     r"|sk-(?:or-v1-|proj-)?[A-Za-z0-9_-]{16,}"
+    r"|AQ\.[0-9A-Za-z_-]{20,}"
     r")\b"
 )
 _AUTH_HEADER_RE = re.compile(

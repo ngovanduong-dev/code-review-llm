@@ -11,6 +11,7 @@ from urllib.request import url2pathname
 
 import typer
 
+from code_review_llm.config_paths import load_dotenv_if_present
 from code_review_llm.db import ReviewStore, init_schema, open_connection
 from code_review_llm.domain import (
     ArtifactType,
@@ -112,6 +113,10 @@ def review_cmd(
     output: Annotated[str | None, typer.Option("--output", help="Write report file")] = None,
     json_out: Annotated[bool, typer.Option("--json-out", help="Print JSON report to stdout")] = False,
 ) -> None:
+    load_dotenv_if_present()
+    effective_model = model
+    if effective_model is None and provider.strip().lower() != "replay":
+        effective_model = os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip() or None
     policy = ReviewPolicy(
         max_files_limit=max_files,
         max_diff_lines=max_diff_lines,
@@ -143,7 +148,7 @@ def review_cmd(
         execution_mode=mode,
         context_policy=context_policy,
         policy=policy,
-        llm_model_name=model,
+        llm_model_name=effective_model,
     )
     report = orchestrator.run(ingest, request)
 
@@ -286,6 +291,10 @@ def review_pr_cmd(
     output: Annotated[str | None, typer.Option("--output", help="Write report file")] = None,
     json_out: Annotated[bool, typer.Option("--json-out", help="Print JSON report to stdout")] = False,
 ) -> None:
+    load_dotenv_if_present()
+    effective_model = model
+    if effective_model is None and provider.strip().lower() != "replay":
+        effective_model = os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip() or None
     policy = ReviewPolicy(
         max_files_limit=max_files,
         max_diff_lines=max_diff_lines,
@@ -319,7 +328,7 @@ def review_pr_cmd(
         execution_mode=mode,
         context_policy=context_policy,
         policy=policy,
-        llm_model_name=model,
+        llm_model_name=effective_model,
     )
     report = orchestrator.run(ingest, request)
 
@@ -394,6 +403,8 @@ def serve_cmd(
     import uvicorn
 
     from code_review_llm.web import create_app
+
+    load_dotenv_if_present()
 
     web_app = create_app(
         db_path=db,
