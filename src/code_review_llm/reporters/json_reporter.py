@@ -4,10 +4,13 @@ import hashlib
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from code_review_llm.db import ReviewStore
 from code_review_llm.domain import ArtifactType, ReviewFinding, ReviewReport
 from code_review_llm.reporters.redactor import redact_report
+
+if TYPE_CHECKING:
+    from code_review_llm.db import ReviewStore
 
 
 def sort_findings(findings: list[ReviewFinding]) -> list[ReviewFinding]:

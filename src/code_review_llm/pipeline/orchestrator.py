@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from code_review_llm.analyzers import DifferentialStaticEngine
-from code_review_llm.context import ContextBundle, estimate_tokens, pack_context_budget
+from code_review_llm.context import ContextBundle, estimate_tokens, pack_context_batches
 from code_review_llm.db import ReviewStore
 from code_review_llm.domain import (
     CallPurpose,
@@ -32,7 +32,12 @@ from code_review_llm.domain import (
     Severity,
 )
 from code_review_llm.ingest import IngestResult
-from code_review_llm.llm import LLMProvider, LLMReviewOutput, RateLimitedRouter
+from code_review_llm.llm import (
+    DEFAULT_PROVIDER_MODELS,
+    LLMProvider,
+    LLMReviewOutput,
+    RateLimitedRouter,
+)
 from code_review_llm.pipeline.fix_verifier import apply_fix_verification
 from code_review_llm.pipeline.grounding import (
     CandidateEnvelope,
@@ -45,13 +50,6 @@ from code_review_llm.pipeline.verifier import SelectiveVerificationFilter
 from code_review_llm.prompts import PromptSpec, load_prompt_spec, render_review_prompt
 
 _LOCAL_PROVIDER_NAMES = frozenset({"replay", "ollama", "vllm"})
-_DEFAULT_MODELS = {
-    "replay": "replay-v1",
-    "gemini": "gemini-2.5-flash",
-    "groq": "llama-3.3-70b-versatile",
-    "openrouter": "meta-llama/llama-3.3-70b-instruct:free",
-    "cerebras": "llama-3.3-70b",
-}
 
 
 @dataclass
@@ -203,7 +201,7 @@ class ReviewOrchestrator:
         if request.llm_model_name:
             return request.llm_model_name
         if self.provider is not None:
-            return _DEFAULT_MODELS.get(self.provider.provider_name, "replay-v1")
+            return DEFAULT_PROVIDER_MODELS.get(self.provider.provider_name, "replay-v1")
         return None
 
     def run(self, ingest: IngestResult, request: ReviewRequest) -> ReviewReport:
@@ -392,7 +390,8 @@ class ReviewOrchestrator:
             [e.candidate for e in static_kept] if mode == ExecutionMode.D_HYBRID else []
         )
         static_sig_tokens = _estimate_static_signals_tokens(static_signals_for_prompt)
-        bundle: ContextBundle = pack_context_budget(
+        max_review_batches = max(1, request.policy.max_llm_calls - (1 if verify_spec else 0))
+        batches = pack_context_batches(
             parsed_files=ingest.parsed_files,
             base_contents=ingest.base_contents,
             head_contents=ingest.head_contents,
@@ -401,6 +400,17 @@ class ReviewOrchestrator:
             pr_title=ingest.snapshot.pr_title,
             pr_description=ingest.snapshot.pr_description,
             static_signals_tokens=static_sig_tokens,
+            max_batches=max_review_batches,
+        )
+        all_batch_chunks = [ch for b in batches for ch in b.chunks]
+        all_omitted = sorted({p for b in batches for p in b.omitted_files})
+        bundle = ContextBundle(
+            chunks=all_batch_chunks,
+            pr_intent_text=batches[0].pr_intent_text if batches else None,
+            total_estimated_tokens=sum(b.total_estimated_tokens for b in batches),
+            is_full_coverage=all(b.is_full_coverage for b in batches),
+            omitted_files=all_omitted,
+            warnings=[w for b in batches for w in b.warnings],
         )
         enriched_snapshot = _enrich_snapshot_with_bundle(ingest.snapshot, bundle)
         warnings.extend(bundle.warnings)
@@ -419,25 +429,32 @@ class ReviewOrchestrator:
         attempt_counter = [0]
         llm_kept: list[CandidateEnvelope] = []
         llm_failed_msg: str | None = None
+        any_llm_success = False
 
-        if not bundle.chunks:
-            llm_failed_msg = "No diff chunks fit within max_input_tokens budget"
-            warnings.append(llm_failed_msg)
-            tool_errors.append(llm_failed_msg)
-        elif self.clock_fn() >= deadline:
-            llm_failed_msg = "Timeout ceiling reached before LLM review call"
-            warnings.append(llm_failed_msg)
-            tool_errors.append(f"timeout: {llm_failed_msg}")
-        elif request.policy.max_llm_calls <= 0:
-            llm_failed_msg = "LLM review blocked by max_llm_calls=0 ceiling"
-            warnings.append(llm_failed_msg)
-            tool_errors.append(f"ceiling: {llm_failed_msg}")
-        else:
+        def _invoke_review_batch(batch_bundle: ContextBundle) -> bool:
+            nonlocal llm_failed_msg, any_llm_success
+            if self.clock_fn() >= deadline:
+                msg = "Timeout ceiling reached before LLM review call"
+                warnings.append(msg)
+                tool_errors.append(f"timeout: {msg}")
+                if llm_failed_msg is None:
+                    llm_failed_msg = msg
+                return False
+            if attempt_counter[0] >= request.policy.max_llm_calls:
+                msg = f"LLM review blocked by max_llm_calls={request.policy.max_llm_calls} ceiling"
+                warnings.append(msg)
+                tool_errors.append(f"ceiling: {msg}")
+                if llm_failed_msg is None:
+                    llm_failed_msg = msg
+                return False
+
             remaining_sec = max(1, int(deadline - self.clock_fn()))
+            batch_files = {ch.file_path for ch in batch_bundle.chunks}
+            batch_static = [c for c in static_signals_for_prompt if c.file_path in batch_files]
             user_prompt = render_review_prompt(
                 review_spec,
-                bundle,
-                static_candidates=static_signals_for_prompt or None,
+                batch_bundle,
+                static_candidates=batch_static or None,
             )
             resp, rev_records = router.invoke_structured(
                 system_prompt=review_spec.system_prompt,
@@ -453,34 +470,80 @@ class ReviewOrchestrator:
             )
             invocations.extend(rev_records)
             if resp is None or resp.call_status != CallStatus.SUCCESS or resp.parsed is None:
+                if (
+                    resp is not None
+                    and resp.call_status == CallStatus.SCHEMA_ERROR
+                    and len(batch_bundle.chunks) > 1
+                    and attempt_counter[0] < request.policy.max_llm_calls
+                    and self.clock_fn() < deadline
+                ):
+                    mid = len(batch_bundle.chunks) // 2
+                    left_b = ContextBundle(
+                        chunks=batch_bundle.chunks[:mid],
+                        pr_intent_text=batch_bundle.pr_intent_text,
+                        total_estimated_tokens=sum(c.estimated_tokens for c in batch_bundle.chunks[:mid]),
+                        is_full_coverage=batch_bundle.is_full_coverage,
+                    )
+                    right_b = ContextBundle(
+                        chunks=batch_bundle.chunks[mid:],
+                        pr_intent_text=batch_bundle.pr_intent_text,
+                        total_estimated_tokens=sum(c.estimated_tokens for c in batch_bundle.chunks[mid:]),
+                        is_full_coverage=batch_bundle.is_full_coverage,
+                    )
+                    ok_l = _invoke_review_batch(left_b)
+                    ok_r = _invoke_review_batch(right_b)
+                    return ok_l and ok_r
                 detail = resp.error_detail if resp and resp.error_detail else "provider failure"
                 status_lbl = resp.call_status.value if resp else "CEILING"
-                llm_failed_msg = f"LLM review failed ({status_lbl}): {detail}"
-                warnings.append(llm_failed_msg)
-                tool_errors.append(llm_failed_msg)
-            else:
-                review_out = (
-                    resp.parsed
-                    if isinstance(resp.parsed, LLMReviewOutput)
-                    else LLMReviewOutput.model_validate(resp.parsed.model_dump())
-                )
-                open_questions.extend(review_out.open_questions)
-                rev_attempt = rev_records[-1].attempt_number
-                raw_envelopes, invalid_orders = llm_items_to_envelopes(
-                    review_out.findings,
-                    invocation_attempt=rev_attempt,
-                )
-                l_ground = gate.verify(
-                    envelopes=raw_envelopes,
-                    snapshot=ingest.snapshot,
-                    parsed_files=ingest.parsed_files,
-                    base_contents=ingest.base_contents,
-                    head_contents=ingest.head_contents,
-                    invalid_order_indices=invalid_orders,
-                )
-                llm_kept = l_ground.kept
-                all_candidates.extend(l_ground.rejected)
-                warnings.extend(l_ground.warnings)
+                err_msg = f"LLM review failed ({status_lbl}): {detail}"
+                warnings.append(err_msg)
+                tool_errors.append(err_msg)
+                if llm_failed_msg is None:
+                    llm_failed_msg = err_msg
+                return False
+
+            any_llm_success = True
+            review_out = (
+                resp.parsed
+                if isinstance(resp.parsed, LLMReviewOutput)
+                else LLMReviewOutput.model_validate(resp.parsed.model_dump())
+            )
+            open_questions.extend(review_out.open_questions)
+            rev_attempt = rev_records[-1].attempt_number
+            raw_envelopes, invalid_orders = llm_items_to_envelopes(
+                review_out.findings,
+                invocation_attempt=rev_attempt,
+            )
+            l_ground = gate.verify(
+                envelopes=raw_envelopes,
+                snapshot=ingest.snapshot,
+                parsed_files=ingest.parsed_files,
+                base_contents=ingest.base_contents,
+                head_contents=ingest.head_contents,
+                invalid_order_indices=invalid_orders,
+            )
+            llm_kept.extend(l_ground.kept)
+            all_candidates.extend(l_ground.rejected)
+            warnings.extend(l_ground.warnings)
+            return True
+
+        if not bundle.chunks:
+            llm_failed_msg = "No diff chunks fit within max_input_tokens budget"
+            warnings.append(llm_failed_msg)
+            tool_errors.append(llm_failed_msg)
+        elif self.clock_fn() >= deadline:
+            llm_failed_msg = "Timeout ceiling reached before LLM review call"
+            warnings.append(llm_failed_msg)
+            tool_errors.append(f"timeout: {llm_failed_msg}")
+        elif request.policy.max_llm_calls <= 0:
+            llm_failed_msg = "LLM review blocked by max_llm_calls=0 ceiling"
+            warnings.append(llm_failed_msg)
+            tool_errors.append(f"ceiling: {llm_failed_msg}")
+        else:
+            for batch_bundle in batches:
+                if not batch_bundle.chunks:
+                    continue
+                _invoke_review_batch(batch_bundle)
 
         final_findings: list[ReviewFinding] = []
         if mode == ExecutionMode.C_CONCAT:
@@ -523,7 +586,7 @@ class ReviewOrchestrator:
 
         final_findings = apply_fix_verification(final_findings, ingest.head_contents)
 
-        if mode == ExecutionMode.B_LLM and llm_failed_msg is not None:
+        if mode == ExecutionMode.B_LLM and not any_llm_success and llm_failed_msg is not None:
             run_status = RunStatus.FAILED
             full_cov = False
             term = llm_failed_msg[:500]

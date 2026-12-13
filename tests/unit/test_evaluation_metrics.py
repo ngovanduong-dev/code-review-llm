@@ -807,3 +807,55 @@ def test_report_bundle_na_and_validate_dataset_no_runtime_warning(tmp_path: Path
     assert proc.returncode == 0
     assert "RuntimeWarning" not in proc.stderr
     assert "ok=True total=120" in proc.stdout
+
+
+def test_zero_call_verify_ablation_caches_schema_error_without_miss(tmp_path: Path) -> None:
+    from evaluation.runner import run_zero_call_verify_ablation
+
+    from code_review_llm.domain import CallStatus
+    from code_review_llm.llm import ProviderResponse
+
+    class _SchemaFailOnce:
+        provider_name = "fake"
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def generate_structured(
+            self,
+            system_prompt: str,
+            user_prompt: str,
+            schema_cls,
+            model_name: str,
+            temperature: float = 0.1,
+            max_output_tokens: int = 4096,
+            timeout_seconds: int = 60,
+        ) -> ProviderResponse:
+            self.calls += 1
+            return ProviderResponse(
+                call_status=CallStatus.SCHEMA_ERROR,
+                resolved_model_name=model_name,
+                raw_text="",
+                error_detail="Empty model completion content",
+                retryable=False,
+            )
+
+    db_path = tmp_path / "ablation_err.db"
+    prov = _SchemaFailOnce()
+    with_v, no_v, up_calls = run_zero_call_verify_ablation(
+        dataset_dir=DATASET_DIR,
+        checkpoint_db=db_path,
+        experiment_id="exp_schema_cache",
+        mode=ExecutionMode.B_LLM,
+        provider=prov,
+        model_name="fake-model",
+        split="dev",
+        policy=ReviewPolicy(max_files_limit=20, max_diff_lines=1000, allow_external_llm=True),
+        limit=1,
+        max_retries=0,
+    )
+    assert len(with_v) == 1 and len(no_v) == 1
+    assert up_calls == 0
+    assert with_v[0].run_status == RunStatus.FAILED
+    assert no_v[0].run_status == RunStatus.FAILED
+    assert prov.calls == 1

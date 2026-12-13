@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import sqlite3
 import time
 from collections import Counter
@@ -12,6 +13,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from code_review_llm.analyzers import DifferentialStaticEngine, StaticToolOutput
+from code_review_llm.config_paths import load_dotenv_if_present
 from code_review_llm.diff import ParsedFileDiff
 from code_review_llm.domain import (
     CallStatus,
@@ -25,11 +27,10 @@ from code_review_llm.domain import (
 )
 from code_review_llm.ingest import IngestResult, ingest_snapshot_pair
 from code_review_llm.llm import (
-    GeminiProvider,
+    DEFAULT_PROVIDER_MODELS,
     LLMProvider,
-    OpenAICompatProvider,
     ProviderResponse,
-    ReplayProvider,
+    build_provider_from_spec,
 )
 from code_review_llm.pipeline import OrchestratorConfig, ReviewOrchestrator
 from evaluation.metrics import SampleEvalRecord
@@ -210,7 +211,9 @@ class CachingReplayProvider:
             max_output_tokens=max_output_tokens,
             timeout_seconds=timeout_seconds,
         )
-        if resp.call_status == CallStatus.SUCCESS and resp.raw_text:
+        if (resp.call_status == CallStatus.SUCCESS and resp.raw_text) or (
+            resp.call_status == CallStatus.SCHEMA_ERROR
+        ):
             with self.conn:
                 self.conn.execute(
                     """INSERT OR REPLACE INTO llm_response_cache (
@@ -414,32 +417,7 @@ def _should_reuse_checkpoint(
 
 
 def build_provider(provider_name: str) -> LLMProvider | None:
-    low = provider_name.strip().lower()
-    if low in ("", "none"):
-        return None
-    if low == "replay":
-        return ReplayProvider()
-    if low == "gemini":
-        return GeminiProvider()
-    if low == "groq":
-        return OpenAICompatProvider(
-            provider_name="groq",
-            base_url="https://api.groq.com/openai/v1",
-            env_var="GROQ_API_KEY",
-        )
-    if low == "openrouter":
-        return OpenAICompatProvider(
-            provider_name="openrouter",
-            base_url="https://openrouter.ai/api/v1",
-            env_var="OPENROUTER_API_KEY",
-        )
-    if low == "cerebras":
-        return OpenAICompatProvider(
-            provider_name="cerebras",
-            base_url="https://api.cerebras.ai/v1",
-            env_var="CEREBRAS_API_KEY",
-        )
-    raise ValueError(f"Unknown provider: {provider_name}")
+    return build_provider_from_spec(provider_name)
 
 
 def run_experiment(
@@ -560,15 +538,8 @@ def run_zero_call_verify_ablation(
 ) -> tuple[list[SampleEvalRecord], list[SampleEvalRecord], int]:
     if repeat_idx < 1:
         raise ValueError("repeat_idx must be >= 1")
-    default_models = {
-        "replay": "replay-v1",
-        "gemini": "gemini-2.5-flash",
-        "groq": "llama-3.3-70b-versatile",
-        "openrouter": "meta-llama/llama-3.3-70b-instruct:free",
-        "cerebras": "llama-3.3-70b",
-    }
     eff_model = model_name or (
-        default_models.get(provider.provider_name, "replay-v1") if provider else "replay-v1"
+        DEFAULT_PROVIDER_MODELS.get(provider.provider_name, "replay-v1") if provider else "replay-v1"
     )
     base_policy = policy or ReviewPolicy(max_files_limit=20, max_diff_lines=1000)
 
@@ -632,6 +603,7 @@ def run_zero_call_verify_ablation(
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_dotenv_if_present()
     parser = argparse.ArgumentParser(description="Run checkpointed Code Review LLM benchmark experiments.")
     parser.add_argument("dataset_dir", nargs="?", default="datasets/pyrevbench_120")
     parser.add_argument("checkpoint_db", nargs="?", default="eval_checkpoints.db")
@@ -656,6 +628,9 @@ def main(argv: list[str] | None = None) -> int:
     split_val: Literal["dev", "test", "all"] = ns.split
     repeat_idx = int(ns.repeat_idx)
     exp_id = ns.experiment_id or f"cli_{mode.value}_{split_val}"
+    effective_model = ns.model
+    if effective_model is None and ns.provider.strip().lower() not in ("none", "replay"):
+        effective_model = os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip() or None
     policy = ReviewPolicy(
         max_files_limit=20,
         max_diff_lines=1000,
@@ -671,7 +646,7 @@ def main(argv: list[str] | None = None) -> int:
             mode=mode,
             context_policy=context_policy,
             provider=raw_provider,
-            model_name=ns.model,
+            model_name=effective_model,
             split=split_val,
             policy=policy,
             repeat_idx=repeat_idx,
@@ -701,7 +676,7 @@ def main(argv: list[str] | None = None) -> int:
             context_policy=context_policy,
             verify_enabled=not ns.no_verify,
             provider=caching_provider,
-            model_name=ns.model,
+            model_name=effective_model,
             split=split_val,
             policy=policy,
             rpm_limit=ns.rpm_limit,

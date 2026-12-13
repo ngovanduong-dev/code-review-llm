@@ -100,3 +100,39 @@ def test_exclude_globs_use_case_sensitive_fnmatchcase() -> None:
     assert by_path["docs/guide.py"].patch_status == PatchStatus.OUT_OF_SCOPE
     assert by_path["docs/guide.py"].is_supported is False
     assert by_path["Docs/keep.py"].is_supported is True
+
+
+def test_local_repo_loads_unchanged_imported_modules_and_rejects_dash_refs(tmp_path: Path) -> None:
+    repo = tmp_path / "cross_repo"
+    repo.mkdir()
+    _git(repo, "init", "-b", "main")
+    _git(repo, "config", "user.name", "Tester")
+    _git(repo, "config", "user.email", "tester@example.com")
+
+    (repo / "lib").mkdir()
+    (repo / "lib" / "__init__.py").write_text("", encoding="utf-8")
+    (repo / "lib" / "rates.py").write_text(
+        "def apply_fee(cents: int) -> int:\n    return cents + 50\n",
+        encoding="utf-8",
+    )
+    (repo / "checkout.py").write_text(
+        "from lib.rates import apply_fee\n\ndef total(x: int) -> int:\n    return apply_fee(x)\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-m", "init")
+
+    (repo / "checkout.py").write_text(
+        "from lib.rates import apply_fee\n\ndef total(x: int) -> int:\n    return apply_fee(x + 1)\n",
+        encoding="utf-8",
+    )
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-m", "update checkout only")
+
+    res = ingest_local_repo(repo, base_ref="HEAD~1", head_ref="HEAD")
+    assert res.snapshot.total_files == 1
+    assert "checkout.py" in res.head_contents
+    assert "lib/rates.py" in res.head_contents
+
+    with pytest.raises(InputRejectedError, match="must not start with '-'"):
+        ingest_local_repo(repo, base_ref="--upload-pack=evil", head_ref="HEAD")

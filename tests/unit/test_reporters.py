@@ -231,3 +231,59 @@ def test_cli_review_formats_md_and_sarif_register_artifacts(tmp_path: Path) -> N
     rows = conn.execute("SELECT artifact_type FROM StorageArtifact ORDER BY artifact_id").fetchall()
     conn.close()
     assert [r["artifact_type"] for r in rows] == ["REPORT_MD", "REPORT_SARIF"]
+
+
+def test_sarif_generic_rule_description_and_deleted_left_safety() -> None:
+    now = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+    snap = CodeSnapshot(
+        repo_full_name="org/sarif",
+        input_source=InputSource.LOCAL_CLI,
+        base_commit_sha="a" * 40,
+        head_commit_sha="b" * 40,
+        merge_base_sha="a" * 40,
+        diff_hash="c" * 64,
+        total_files=1,
+        total_additions=0,
+        total_deletions=3,
+        files=[
+            ChangedFile(
+                old_path="removed.py",
+                new_path=None,
+                change_type=ChangeType.DELETED,
+                patch_status=PatchStatus.HAS_PATCH,
+            )
+        ],
+    )
+    fnd = ReviewFinding(
+        issue_fingerprint="fp-del-1",
+        file_path="removed.py",
+        diff_side=DiffSide.LEFT,
+        start_line=2,
+        end_line=4,
+        hunk_index=1,
+        category=Category.FUNCTIONAL,
+        finding_kind=FindingKind.DEFECT,
+        severity=Severity.MEDIUM,
+        evidence_status=EvidenceStatus.GROUNDED,
+        title="Specific finding title should not leak into rule shortDescription",
+        explanation="Deleted logic left caller broken",
+        code_evidence="def gone(): pass",
+        sources=[SourceType.LLM],
+    )
+    rep = ReviewReport(
+        idempotency_key="idem-sarif-del",
+        snapshot=snap,
+        execution_mode=ExecutionMode.B_LLM,
+        context_policy=ContextPolicy.DIFF_ONLY,
+        run_status=RunStatus.COMPLETED,
+        is_full_coverage=True,
+        findings=[fnd],
+        created_at=now,
+    )
+    sarif = build_sarif_dict(rep)
+    rule = sarif["runs"][0]["tool"]["driver"]["rules"][0]
+    assert rule["id"] == "CRL-FUNCTIONAL-DEFECT"
+    assert "Specific finding title" not in rule["shortDescription"]["text"]
+    res_obj = sarif["runs"][0]["results"][0]
+    assert "region" not in res_obj["locations"][0]["physicalLocation"]
+    assert "deleted base lines L2-L4" in res_obj["message"]["text"]

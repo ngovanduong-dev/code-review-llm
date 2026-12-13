@@ -12,6 +12,53 @@ from pydantic import BaseModel, ValidationError
 from code_review_llm.domain import CallStatus
 from code_review_llm.llm.base import ProviderResponse, compute_usage
 
+_SKIP_SCHEMA_KEYS = frozenset({"$defs", "additionalProperties", "title", "default"})
+
+
+def _build_gemini_response_schema(schema_cls: type[BaseModel]) -> dict[str, Any]:
+    raw = schema_cls.model_json_schema()
+    defs = raw.get("$defs", {})
+
+    def _clean(node: Any) -> Any:
+        if isinstance(node, list):
+            return [_clean(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+        if "$ref" in node:
+            ref_name = str(node["$ref"]).rsplit("/", 1)[-1]
+            resolved = _clean(defs.get(ref_name, {}))
+            if isinstance(resolved, dict) and "description" in node and "description" not in resolved:
+                resolved["description"] = node["description"]
+            return resolved
+        if "anyOf" in node:
+            variants = node["anyOf"]
+            non_null = [v for v in variants if not (isinstance(v, dict) and v.get("type") == "null")]
+            has_null = len(non_null) < len(variants)
+            if len(non_null) == 1:
+                cleaned = _clean(non_null[0])
+                if isinstance(cleaned, dict):
+                    if has_null:
+                        cleaned["nullable"] = True
+                    if "description" in node and "description" not in cleaned:
+                        cleaned["description"] = node["description"]
+                return cleaned
+        out: dict[str, Any] = {}
+        for k, v in node.items():
+            if k in _SKIP_SCHEMA_KEYS:
+                continue
+            if k == "properties" and isinstance(v, dict):
+                out["properties"] = {pk: _clean(pv) for pk, pv in v.items()}
+            elif k == "exclusiveMinimum" and isinstance(v, (int, float)):
+                out["minimum"] = v + 1 if isinstance(v, int) else v
+            elif k == "exclusiveMaximum" and isinstance(v, (int, float)):
+                out["maximum"] = v - 1 if isinstance(v, int) else v
+            else:
+                out[k] = _clean(v)
+        return out
+
+    cleaned_root = _clean(raw)
+    return cleaned_root if isinstance(cleaned_root, dict) else {}
+
 
 class GeminiProvider:
     provider_name = "gemini"
@@ -46,7 +93,8 @@ class GeminiProvider:
                 temperature=temperature,
                 max_output_tokens=max_output_tokens,
                 response_mime_type="application/json",
-                response_schema=schema_cls,
+                response_schema=_build_gemini_response_schema(schema_cls),
+                http_options=types.HttpOptions(timeout=max(1000, int(timeout_seconds) * 1000)),
             )
             resp = client.models.generate_content(
                 model=model_name,
@@ -63,6 +111,7 @@ class GeminiProvider:
                     latency_ms=ms,
                     error_detail=str(exc),
                     retryable=True,
+                    provider_name=self.provider_name,
                 )
             retryable = code in (429, 500, 502, 503)
             return ProviderResponse(
@@ -71,6 +120,7 @@ class GeminiProvider:
                 latency_ms=ms,
                 error_detail=str(exc),
                 retryable=retryable,
+                provider_name=self.provider_name,
             )
         except TimeoutError as exc:
             ms = int((time.perf_counter() - t0) * 1000)
@@ -80,6 +130,7 @@ class GeminiProvider:
                 latency_ms=ms,
                 error_detail=str(exc),
                 retryable=True,
+                provider_name=self.provider_name,
             )
         except Exception as exc:
             ms = int((time.perf_counter() - t0) * 1000)
@@ -89,6 +140,7 @@ class GeminiProvider:
                 latency_ms=ms,
                 error_detail=str(exc),
                 retryable=False,
+                provider_name=self.provider_name,
             )
 
         ms = int((time.perf_counter() - t0) * 1000)
@@ -109,6 +161,7 @@ class GeminiProvider:
                 latency_ms=ms,
                 error_detail="Empty or safety-refused Gemini response",
                 retryable=False,
+                provider_name=self.provider_name,
             )
         try:
             parsed = schema_cls.model_validate_json(raw_text)
@@ -123,6 +176,7 @@ class GeminiProvider:
                 latency_ms=ms,
                 error_detail=f"Schema validation failed: {exc.error_count()} errors",
                 retryable=False,
+                provider_name=self.provider_name,
             )
         return ProviderResponse(
             call_status=CallStatus.SUCCESS,
@@ -133,4 +187,5 @@ class GeminiProvider:
             output_tokens=out_tok,
             usage_source=u_src,
             latency_ms=ms,
+            provider_name=self.provider_name,
         )

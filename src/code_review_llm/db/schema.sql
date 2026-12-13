@@ -320,3 +320,17 @@ CREATE TABLE IF NOT EXISTS StorageArtifact (
     CHECK (snapshot_id IS NOT NULL OR run_id IS NOT NULL),
     CHECK (purge_status <> 'PURGED' OR purged_at IS NOT NULL)
 );
+
+CREATE INDEX IF NOT EXISTS idx_changed_file_snapshot ON ChangedFile(snapshot_id);
+CREATE INDEX IF NOT EXISTS idx_diff_hunk_file ON DiffHunk(file_id);
+CREATE INDEX IF NOT EXISTS idx_review_run_snapshot ON ReviewRun(snapshot_id);
+CREATE INDEX IF NOT EXISTS idx_review_run_filter ON ReviewRun(execution_mode, run_status);
+CREATE INDEX IF NOT EXISTS idx_review_run_retention ON ReviewRun(retention_expires_at);
+CREATE INDEX IF NOT EXISTS idx_model_invocation_run ON ModelInvocation(run_id);
+CREATE INDEX IF NOT EXISTS idx_quality_assessment_run ON QualityAssessment(run_id);
+CREATE INDEX IF NOT EXISTS idx_review_finding_run ON ReviewFinding(run_id);
+CREATE INDEX IF NOT EXISTS idx_finding_candidate_run ON FindingCandidate(run_id);
+CREATE INDEX IF NOT EXISTS idx_finding_candidate_finding ON FindingCandidate(finding_id);
+CREATE INDEX IF NOT EXISTS idx_finding_feedback_finding ON FindingFeedback(finding_id);
+CREATE INDEX IF NOT EXISTS idx_storage_artifact_expiry ON StorageArtifact(purge_status, expires_at);
+CREATE INDEX IF NOT EXISTS idx_storage_artifact_run ON StorageArtifact(run_id);

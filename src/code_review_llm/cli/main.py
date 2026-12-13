@@ -11,6 +11,7 @@ from urllib.request import url2pathname
 
 import typer
 
+from code_review_llm.config_paths import load_dotenv_if_present
 from code_review_llm.db import ReviewStore, init_schema, open_connection
 from code_review_llm.domain import (
     ArtifactType,
@@ -21,10 +22,11 @@ from code_review_llm.domain import (
     RunStatus,
 )
 from code_review_llm.ingest import GitHubClient, InputRejectedError, ingest_github_pr, ingest_local_repo
-from code_review_llm.llm import GeminiProvider, LLMProvider, OpenAICompatProvider, ReplayProvider
+from code_review_llm.llm import LLMProvider, build_provider_from_spec
 from code_review_llm.pipeline import OrchestratorConfig, ReviewOrchestrator, save_review_run
 from code_review_llm.reporters import (
     GitHubPublisher,
+    redact_run_detail_dict,
     render_json_report,
     render_markdown_report,
     render_sarif_report,
@@ -41,41 +43,27 @@ class ReportFormat(StrEnum):
 
 
 def _build_provider(provider_name: str) -> LLMProvider | None:
-    low = provider_name.strip().lower()
-    if low in ("none", ""):
-        return None
-    if low == "replay":
-        return ReplayProvider()
-    if low == "gemini":
-        return GeminiProvider()
-    if low == "groq":
-        return OpenAICompatProvider(
-            provider_name="groq",
-            base_url="https://api.groq.com/openai/v1",
-            env_var="GROQ_API_KEY",
-        )
-    if low == "openrouter":
-        return OpenAICompatProvider(
-            provider_name="openrouter",
-            base_url="https://openrouter.ai/api/v1",
-            env_var="OPENROUTER_API_KEY",
-        )
-    if low == "cerebras":
-        return OpenAICompatProvider(
-            provider_name="cerebras",
-            base_url="https://api.cerebras.ai/v1",
-            env_var="CEREBRAS_API_KEY",
-        )
-    raise typer.BadParameter(f"Unknown provider: {provider_name}")
+    try:
+        return build_provider_from_spec(provider_name)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
 
 
-def _delete_local_artifact(storage_uri: str) -> bool:
+def _delete_local_artifact(storage_uri: str, allowed_root: Path | None = None) -> bool:
     if storage_uri.startswith("file://"):
         parsed = urlparse(storage_uri)
         raw = url2pathname(parsed.path)
     else:
         raw = storage_uri
     target = Path(raw)
+    if target.is_symlink():
+        return False
+    if allowed_root is not None:
+        try:
+            if not target.resolve(strict=False).is_relative_to(allowed_root.resolve()):
+                return False
+        except OSError:
+            return False
     if not target.exists():
         return True
     if target.is_dir():
@@ -125,6 +113,10 @@ def review_cmd(
     output: Annotated[str | None, typer.Option("--output", help="Write report file")] = None,
     json_out: Annotated[bool, typer.Option("--json-out", help="Print JSON report to stdout")] = False,
 ) -> None:
+    load_dotenv_if_present()
+    effective_model = model
+    if effective_model is None and provider.strip().lower() != "replay":
+        effective_model = os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip() or None
     policy = ReviewPolicy(
         max_files_limit=max_files,
         max_diff_lines=max_diff_lines,
@@ -156,7 +148,7 @@ def review_cmd(
         execution_mode=mode,
         context_policy=context_policy,
         policy=policy,
-        llm_model_name=model,
+        llm_model_name=effective_model,
     )
     report = orchestrator.run(ingest, request)
 
@@ -243,7 +235,7 @@ def export_cmd(
     if detail is None:
         typer.echo(f"Run #{run_id} not found", err=True)
         raise typer.Exit(code=1)
-    payload = json.dumps(detail, indent=2)
+    payload = json.dumps(redact_run_detail_dict(detail), indent=2)
     if output:
         out_path = Path(output)
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -299,6 +291,10 @@ def review_pr_cmd(
     output: Annotated[str | None, typer.Option("--output", help="Write report file")] = None,
     json_out: Annotated[bool, typer.Option("--json-out", help="Print JSON report to stdout")] = False,
 ) -> None:
+    load_dotenv_if_present()
+    effective_model = model
+    if effective_model is None and provider.strip().lower() != "replay":
+        effective_model = os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip() or None
     policy = ReviewPolicy(
         max_files_limit=max_files,
         max_diff_lines=max_diff_lines,
@@ -332,7 +328,7 @@ def review_pr_cmd(
         execution_mode=mode,
         context_policy=context_policy,
         policy=policy,
-        llm_model_name=model,
+        llm_model_name=effective_model,
     )
     report = orchestrator.run(ingest, request)
 
@@ -407,6 +403,8 @@ def serve_cmd(
     import uvicorn
 
     from code_review_llm.web import create_app
+
+    load_dotenv_if_present()
 
     web_app = create_app(
         db_path=db,

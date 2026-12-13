@@ -34,17 +34,17 @@ class ContextBundle:
     warnings: list[str] = field(default_factory=list)
 
 
-def pack_context_budget(
+def _prepare_context_candidates(
     parsed_files: list[ParsedFileDiff],
     base_contents: dict[str, str],
     head_contents: dict[str, str],
     context_policy: ContextPolicy,
     policy: ReviewPolicy,
-    pr_title: str | None = None,
-    pr_description: str | None = None,
-    static_signals_tokens: int = 0,
-    prompt_overhead_tokens: int = 500,
-) -> ContextBundle:
+    pr_title: str | None,
+    pr_description: str | None,
+    static_signals_tokens: int,
+    prompt_overhead_tokens: int,
+) -> tuple[str | None, int, int, list[ContextChunk]]:
     indexes: dict[str, FileAstIndex] = {}
     for path, src in head_contents.items():
         if path.endswith((".py", ".pyi")):
@@ -86,14 +86,23 @@ def pack_context_budget(
                     estimated_tokens=tok,
                 )
             )
+    return pr_intent, reserved, available, candidates
 
+
+def _pack_single_pass(
+    chunks_pool: list[ContextChunk],
+    pr_intent: str | None,
+    reserved: int,
+    available: int,
+    max_input_tokens: int,
+) -> ContextBundle:
     kept: list[ContextChunk] = []
     omitted_files: set[str] = set()
     used_tokens = reserved
     full_cov = True
     warnings: list[str] = []
 
-    for chunk in candidates:
+    for chunk in chunks_pool:
         if used_tokens - reserved + chunk.estimated_tokens <= available:
             kept.append(chunk)
             used_tokens += chunk.estimated_tokens
@@ -120,7 +129,7 @@ def pack_context_budget(
             omitted_files.add(chunk.file_path)
             warnings.append(
                 f"Omitted {chunk.file_path}#hunk{chunk.hunk_index} "
-                f"exceeding max_input_tokens={policy.max_input_tokens}"
+                f"exceeding max_input_tokens={max_input_tokens}"
             )
 
     return ContextBundle(
@@ -131,3 +140,140 @@ def pack_context_budget(
         omitted_files=sorted(omitted_files),
         warnings=warnings,
     )
+
+
+def pack_context_budget(
+    parsed_files: list[ParsedFileDiff],
+    base_contents: dict[str, str],
+    head_contents: dict[str, str],
+    context_policy: ContextPolicy,
+    policy: ReviewPolicy,
+    pr_title: str | None = None,
+    pr_description: str | None = None,
+    static_signals_tokens: int = 0,
+    prompt_overhead_tokens: int = 500,
+) -> ContextBundle:
+    pr_intent, reserved, available, candidates = _prepare_context_candidates(
+        parsed_files=parsed_files,
+        base_contents=base_contents,
+        head_contents=head_contents,
+        context_policy=context_policy,
+        policy=policy,
+        pr_title=pr_title,
+        pr_description=pr_description,
+        static_signals_tokens=static_signals_tokens,
+        prompt_overhead_tokens=prompt_overhead_tokens,
+    )
+    return _pack_single_pass(candidates, pr_intent, reserved, available, policy.max_input_tokens)
+
+
+def pack_context_batches(
+    parsed_files: list[ParsedFileDiff],
+    base_contents: dict[str, str],
+    head_contents: dict[str, str],
+    context_policy: ContextPolicy,
+    policy: ReviewPolicy,
+    pr_title: str | None = None,
+    pr_description: str | None = None,
+    static_signals_tokens: int = 0,
+    prompt_overhead_tokens: int = 500,
+    max_batches: int = 4,
+) -> list[ContextBundle]:
+    pr_intent, reserved, available, candidates = _prepare_context_candidates(
+        parsed_files=parsed_files,
+        base_contents=base_contents,
+        head_contents=head_contents,
+        context_policy=context_policy,
+        policy=policy,
+        pr_title=pr_title,
+        pr_description=pr_description,
+        static_signals_tokens=static_signals_tokens,
+        prompt_overhead_tokens=prompt_overhead_tokens,
+    )
+    single = _pack_single_pass(candidates, pr_intent, reserved, available, policy.max_input_tokens)
+    if single.is_full_coverage or max_batches <= 1 or len(candidates) <= 1:
+        return [single]
+
+    batches: list[ContextBundle] = []
+    cur_chunks: list[ContextChunk] = []
+    cur_used = reserved
+    cur_full = True
+    cur_warnings: list[str] = []
+    cur_omitted: set[str] = set()
+
+    def _flush() -> None:
+        nonlocal cur_chunks, cur_used, cur_full, cur_warnings, cur_omitted
+        if not cur_chunks:
+            return
+        batches.append(
+            ContextBundle(
+                chunks=cur_chunks,
+                pr_intent_text=pr_intent,
+                total_estimated_tokens=cur_used,
+                is_full_coverage=cur_full,
+                omitted_files=sorted(cur_omitted),
+                warnings=cur_warnings,
+            )
+        )
+        cur_chunks = []
+        cur_used = reserved
+        cur_full = True
+        cur_warnings = []
+        cur_omitted = set()
+
+    for chunk in candidates:
+        diff_only_tok = estimate_tokens(chunk.diff_text)
+        can_fit_full = chunk.estimated_tokens <= available
+        can_fit_diff = diff_only_tok <= available
+
+        if cur_used - reserved + chunk.estimated_tokens <= available:
+            cur_chunks.append(chunk)
+            cur_used += chunk.estimated_tokens
+            continue
+
+        if cur_chunks and (can_fit_full or can_fit_diff) and (len(batches) + 1) < max_batches:
+            _flush()
+            if cur_used - reserved + chunk.estimated_tokens <= available:
+                cur_chunks.append(chunk)
+                cur_used += chunk.estimated_tokens
+                continue
+
+        if chunk.ast_context_text and cur_used - reserved + diff_only_tok <= available:
+            cur_chunks.append(
+                ContextChunk(
+                    file_path=chunk.file_path,
+                    hunk_index=chunk.hunk_index,
+                    diff_text=chunk.diff_text,
+                    ast_symbol_name=chunk.ast_symbol_name,
+                    ast_context_text=None,
+                    selection_reason="budget-trimmed-to-diff",
+                    estimated_tokens=diff_only_tok,
+                )
+            )
+            cur_used += diff_only_tok
+            cur_full = False
+            cur_warnings.append(
+                f"Trimmed AST context for {chunk.file_path}#hunk{chunk.hunk_index} due to token budget"
+            )
+        else:
+            cur_full = False
+            cur_omitted.add(chunk.file_path)
+            cur_warnings.append(
+                f"Omitted {chunk.file_path}#hunk{chunk.hunk_index} "
+                f"exceeding max_input_tokens={policy.max_input_tokens}"
+            )
+
+    _flush()
+    if not batches:
+        return [single]
+    if cur_omitted or cur_warnings:
+        last = batches[-1]
+        batches[-1] = ContextBundle(
+            chunks=last.chunks,
+            pr_intent_text=last.pr_intent_text,
+            total_estimated_tokens=last.total_estimated_tokens,
+            is_full_coverage=last.is_full_coverage and cur_full,
+            omitted_files=sorted(set(last.omitted_files) | cur_omitted),
+            warnings=last.warnings + cur_warnings,
+        )
+    return batches

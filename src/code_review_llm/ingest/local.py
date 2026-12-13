@@ -1,15 +1,23 @@
 from __future__ import annotations
 
+import ast
 import difflib
 import fnmatch
 import hashlib
 import os
 import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from code_review_llm.diff import ParsedFileDiff, parse_unified_diff
 from code_review_llm.domain import ChangedFile, CodeSnapshot, InputSource, PatchStatus, ReviewPolicy
+
+_STDLIB_MODULES = sys.stdlib_module_names
+_CONTEXT_IGNORED_DIRS = frozenset({".git", ".venv", "__pycache__", "node_modules", ".mypy_cache"})
+_MAX_EXTRA_CONTEXT_FILES = 32
+_MAX_EXTRA_FILE_BYTES = 65_536
+_MAX_EXTRA_TOTAL_BYTES = 524_288
 
 
 class InputRejectedError(ValueError):
@@ -48,6 +56,55 @@ def safe_resolve_under_root(root: Path, rel_path: str) -> Path:
 def _is_excluded(path: str, globs: list[str]) -> bool:
     norm = path.replace("\\", "/")
     return any(fnmatch.fnmatchcase(norm, pat.replace("\\", "/")) for pat in globs)
+
+
+def discover_imported_module_paths(sources: dict[str, str]) -> list[str]:
+    candidates: list[str] = []
+    seen: set[str] = set()
+
+    def _add_mod(mod_parts: list[str]) -> None:
+        if not mod_parts:
+            return
+        rel = "/".join(mod_parts)
+        for cand in (f"{rel}.py", f"{rel}/__init__.py", f"src/{rel}.py", f"src/{rel}/__init__.py"):
+            if cand not in seen and cand not in sources:
+                seen.add(cand)
+                candidates.append(cand)
+
+    for path, src in sorted(sources.items()):
+        if not path.endswith((".py", ".pyi")) or not src.strip():
+            continue
+        try:
+            tree = ast.parse(src, filename=path)
+        except SyntaxError:
+            continue
+        pkg_parts = list(Path(path.replace("\\", "/")).parts[:-1])
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    top = alias.name.split(".")[0]
+                    if top in _STDLIB_MODULES:
+                        continue
+                    _add_mod(alias.name.split("."))
+            elif isinstance(node, ast.ImportFrom):
+                if node.level > 0:
+                    up = node.level - 1
+                    base = pkg_parts[: len(pkg_parts) - up] if up <= len(pkg_parts) else []
+                    mod_parts = list(base) + (node.module.split(".") if node.module else [])
+                    _add_mod(mod_parts)
+                    for alias in node.names:
+                        if alias.name != "*":
+                            _add_mod(mod_parts + [alias.name])
+                elif node.module:
+                    top = node.module.split(".")[0]
+                    if top in _STDLIB_MODULES:
+                        continue
+                    mod_parts = node.module.split(".")
+                    _add_mod(mod_parts)
+                    for alias in node.names:
+                        if alias.name != "*":
+                            _add_mod(mod_parts + [alias.name])
+    return candidates
 
 
 def _run_git(repo_dir: Path, args: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -241,6 +298,8 @@ def ingest_local_repo(
     repo_full_name: str | None = None,
     policy: ReviewPolicy | None = None,
 ) -> IngestResult:
+    if base_ref.startswith("-") or head_ref.startswith("-"):
+        raise InputRejectedError("Git ref must not start with '-'")
     root = repo_dir.resolve(strict=True)
     try:
         base_sha = _run_git(root, ["rev-parse", base_ref]).stdout.strip()
@@ -279,6 +338,58 @@ def ingest_local_repo(
                 h_txt = _git_show_text(root, head_sha, pf.new_path)
                 if h_txt is not None:
                     head_contents[pf.new_path] = h_txt
+
+    if head_contents:
+        if include_working_tree:
+            repo_py = []
+            for fp in sorted(root.rglob("*.py*")):
+                if not fp.is_file() or not fp.name.endswith((".py", ".pyi")):
+                    continue
+                rel = fp.relative_to(root).as_posix()
+                if any(part in _CONTEXT_IGNORED_DIRS for part in Path(rel).parts):
+                    continue
+                repo_py.append(rel)
+        else:
+            ls_proc = _run_git(root, ["ls-tree", "-r", "--name-only", head_sha], check=False)
+            repo_py = [
+                ln.strip() for ln in ls_proc.stdout.splitlines() if ln.strip().endswith((".py", ".pyi"))
+            ]
+        imported_order = discover_imported_module_paths(head_contents)
+        imported_rank = {p: i for i, p in enumerate(imported_order)}
+        changed_dirs = {str(Path(p).parent).replace("\\", "/") for p in head_contents}
+        candidates = [p for p in repo_py if p not in head_contents and not _is_excluded(p, pol.exclude_globs)]
+        candidates.sort(
+            key=lambda p: (
+                0
+                if p in imported_rank
+                else (1 if str(Path(p).parent).replace("\\", "/") in changed_dirs else 2),
+                imported_rank.get(p, 999999),
+                p,
+            )
+        )
+        loaded_extra = 0
+        loaded_bytes = 0
+        for rel in candidates:
+            if loaded_extra >= _MAX_EXTRA_CONTEXT_FILES or loaded_bytes >= _MAX_EXTRA_TOTAL_BYTES:
+                break
+            try:
+                target = safe_resolve_under_root(root, rel)
+            except InputRejectedError:
+                continue
+            if include_working_tree:
+                if not target.is_file():
+                    continue
+                txt: str | None = target.read_text(encoding="utf-8", errors="replace")
+            else:
+                txt = _git_show_text(root, head_sha, rel)
+            if txt is None:
+                continue
+            raw_len = len(txt.encode("utf-8"))
+            if raw_len > _MAX_EXTRA_FILE_BYTES or loaded_bytes + raw_len > _MAX_EXTRA_TOTAL_BYTES:
+                continue
+            head_contents[rel] = txt
+            loaded_extra += 1
+            loaded_bytes += raw_len
 
     name = repo_full_name or f"local/{root.name}"
     return build_ingest_result(

@@ -66,6 +66,7 @@ class ProviderResponse:
     latency_ms: int = 0
     error_detail: str | None = None
     retryable: bool = False
+    provider_name: str | None = None
 
 
 class LLMProvider(Protocol):

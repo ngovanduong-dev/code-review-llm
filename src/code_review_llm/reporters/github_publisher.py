@@ -2,15 +2,17 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
-from code_review_llm.db import ReviewStore
 from code_review_llm.domain import CommentScope, PublishStatus, ReviewReport
 from code_review_llm.ingest.github import GitHubAPIError, GitHubClient
 from code_review_llm.reporters.json_reporter import sort_findings
 from code_review_llm.reporters.markdown_reporter import render_inline_comment, render_markdown_report
+
+if TYPE_CHECKING:
+    from code_review_llm.db import ReviewStore
 
 _MARKER_EXTRACT_RE = re.compile(r"^<!-- code-review-llm:marker:([^\s>]+) -->", re.MULTILINE)
 

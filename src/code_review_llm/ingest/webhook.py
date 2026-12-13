@@ -5,9 +5,12 @@ import hmac
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from code_review_llm.db import ReviewStore
 from code_review_llm.domain import WebhookProcessStatus
+
+if TYPE_CHECKING:
+    from code_review_llm.db import ReviewStore
 
 
 class WebhookAuthError(ValueError):

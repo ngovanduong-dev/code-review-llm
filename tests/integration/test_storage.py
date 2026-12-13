@@ -367,4 +367,24 @@ def test_full_20_table_persistence_constraints_and_retention(tmp_path: Path) -> 
     res_31d = store.purge_expired_artifacts(now + timedelta(days=31), lambda _uri: True)
     assert res_31d["runs_deleted"] == 1
     assert store.get_run_detail(run_id) is None
+
+    snap_no_art = snap.model_copy(update={"diff_hash": "z" * 64})
+    rep_no_art = rep.model_copy(
+        update={
+            "idempotency_key": "idem-no-art",
+            "snapshot": snap_no_art,
+            "findings": [rep.findings[0].model_copy(update={"issue_fingerprint": "fp-no-art"})],
+        }
+    )
+    sid_na, f_na, h_na = store.save_snapshot(rid, snap_no_art, pr_id=pid)
+    run_na, _ = store.create_run(sid_na, cfg_id, req, "idem-no-art", requested_by=uid, retention_days=30)
+    store.persist_report(run_na, sid_na, f_na, h_na, rep_no_art)
+    store.purge_expired_artifacts(now + timedelta(days=8), lambda _uri: True)
+    hunk_na = conn.execute(
+        "SELECT patch_content, ast_context_snippet FROM DiffHunk dh "
+        "JOIN ChangedFile cf ON cf.file_id = dh.file_id WHERE cf.snapshot_id = ?",
+        (sid_na,),
+    ).fetchone()
+    assert hunk_na["patch_content"] is None and hunk_na["ast_context_snippet"] is None
+    assert store.get_run_detail(run_na) is not None
     conn.close()

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from code_review_llm.domain import (
     ChangedFile,
@@ -20,6 +21,7 @@ _KNOWN_TOKEN_RE = re.compile(
     r"|gsk_[A-Za-z0-9_]{20,}"
     r"|xox[baprs]-[A-Za-z0-9-]{10,}"
     r"|sk-(?:or-v1-|proj-)?[A-Za-z0-9_-]{16,}"
+    r"|AQ\.[0-9A-Za-z_-]{20,}"
     r")\b"
 )
 _AUTH_HEADER_RE = re.compile(
@@ -110,3 +112,36 @@ def redact_report(report: ReviewReport) -> ReviewReport:
             ),
         }
     )
+
+
+def redact_run_detail_dict(detail: dict[str, Any]) -> dict[str, Any]:
+    out = dict(detail)
+    for key in ("termination_reason", "pr_title", "pr_description"):
+        if out.get(key) is not None:
+            out[key] = redact_text(str(out[key]))
+
+    clean_findings: list[dict[str, Any]] = []
+    for f in out.get("findings", []):
+        fc = dict(f)
+        for fkey in ("title", "explanation", "code_evidence", "suggested_fix"):
+            if fc.get(fkey) is not None:
+                fc[fkey] = redact_text(str(fc[fkey]))
+        if fc.get("feedbacks"):
+            clean_fbs: list[dict[str, Any]] = []
+            for fb in fc["feedbacks"]:
+                fbc = dict(fb)
+                if fbc.get("reason_note") is not None:
+                    fbc["reason_note"] = redact_text(str(fbc["reason_note"]))
+                clean_fbs.append(fbc)
+            fc["feedbacks"] = clean_fbs
+        clean_findings.append(fc)
+    out["findings"] = clean_findings
+
+    clean_candidates: list[dict[str, Any]] = []
+    for c in out.get("candidates", []):
+        cc = dict(c)
+        if cc.get("raw_message") is not None:
+            cc["raw_message"] = redact_text(str(cc["raw_message"]))
+        clean_candidates.append(cc)
+    out["candidates"] = clean_candidates
+    return out
