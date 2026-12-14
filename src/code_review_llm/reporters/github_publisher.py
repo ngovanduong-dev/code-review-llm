@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 
-from code_review_llm.domain import CommentScope, PublishStatus, ReviewReport
+from code_review_llm.domain import CommentScope, PublishStatus, ReviewFinding, ReviewReport
 from code_review_llm.ingest.github import GitHubAPIError, GitHubClient
 from code_review_llm.reporters.json_reporter import sort_findings
 from code_review_llm.reporters.markdown_reporter import render_inline_comment, render_markdown_report
@@ -64,6 +64,25 @@ def _existing_retry_count(store: ReviewStore, run_id: int, finding_id: int | Non
     return int(row["retry_count"]) if row is not None else 0
 
 
+def _build_inline_payload(
+    fnd: ReviewFinding,
+    inline_marker: str,
+    commit_id: str | None = None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "body": render_inline_comment(fnd, marker_key=inline_marker, redact=True),
+        "path": fnd.file_path,
+        "line": fnd.end_line,
+        "side": fnd.diff_side.value,
+    }
+    if commit_id is not None:
+        payload["commit_id"] = commit_id
+    if fnd.start_line < fnd.end_line:
+        payload["start_line"] = fnd.start_line
+        payload["start_side"] = fnd.diff_side.value
+    return payload
+
+
 class GitHubPublisher:
     def publish_report(
         self,
@@ -72,6 +91,7 @@ class GitHubPublisher:
         store: ReviewStore | None = None,
         auto_publish_pr: bool = False,
         dry_run: bool = False,
+        atomic_review: bool = False,
     ) -> PublishResult:
         pr_number = report.snapshot.pr_number
         repo_full_name = report.snapshot.repo_full_name
@@ -172,6 +192,149 @@ class GitHubPublisher:
 
         result = PublishResult()
         summary_body = render_markdown_report(report, redact=True, marker_key=summary_marker)
+
+        if atomic_review:
+            pending_inline: list[tuple[ReviewFinding, int | None, str, dict[str, Any]]] = []
+            for fnd in sort_findings(report.findings):
+                fid = fnd_id_map.get(fnd.issue_fingerprint)
+                inline_marker = f"code-review-llm:inline:{fnd.issue_fingerprint}"
+                if fnd.hunk_index is None:
+                    result.skipped_count += 1
+                    continue
+                if inline_marker in inline_markers:
+                    ext_id = inline_markers[inline_marker]
+                    record_pub(
+                        fid,
+                        CommentScope.INLINE_COMMENT,
+                        inline_marker,
+                        PublishStatus.PUBLISHED,
+                        ext_id,
+                        detail="Reconciled from existing GitHub review comment",
+                    )
+                    result.reconciled_count += 1
+                    continue
+                pending_inline.append((fnd, fid, inline_marker, _build_inline_payload(fnd, inline_marker)))
+
+            has_summary = summary_marker in summary_markers
+            if has_summary:
+                try:
+                    cid = summary_markers[summary_marker]
+                    upd = client.update_issue_comment(repo_full_name, cid, summary_body)
+                    ext_id = str(upd.get("id") or cid)
+                    record_pub(None, CommentScope.PR_SUMMARY, summary_marker, PublishStatus.PUBLISHED, ext_id)
+                    result.summary_comment_id = ext_id
+                    result.reconciled_count += 1
+                except (httpx.TimeoutException, httpx.HTTPError) as exc:
+                    result.needs_reconciliation_count += 1
+                    result.warnings.append(f"Summary comment update error: {exc}")
+                    record_pub(
+                        None,
+                        CommentScope.PR_SUMMARY,
+                        summary_marker,
+                        PublishStatus.NEEDS_RECONCILIATION,
+                        retry_inc=1,
+                        detail=str(exc),
+                    )
+                except GitHubAPIError as exc:
+                    st = PublishStatus.NEEDS_RECONCILIATION if exc.retryable else PublishStatus.FAILED
+                    if exc.retryable:
+                        result.needs_reconciliation_count += 1
+                    else:
+                        result.failed_count += 1
+                    result.warnings.append(f"Summary comment update failed: {exc}")
+                    record_pub(
+                        None,
+                        CommentScope.PR_SUMMARY,
+                        summary_marker,
+                        st,
+                        retry_inc=1 if exc.retryable else 0,
+                        detail=str(exc),
+                    )
+
+            if not has_summary or pending_inline:
+                review_payload: dict[str, Any] = {
+                    "commit_id": report.snapshot.head_commit_sha,
+                    "event": "COMMENT",
+                    "body": "" if has_summary else summary_body,
+                }
+                if pending_inline:
+                    review_payload["comments"] = [item[3] for item in pending_inline]
+                fallback_to_individual = False
+                try:
+                    rev = client.create_pull_review(repo_full_name, pr_number, review_payload)
+                    rev_id = str(rev.get("id") or "")
+                    if not has_summary:
+                        record_pub(
+                            None, CommentScope.PR_SUMMARY, summary_marker, PublishStatus.PUBLISHED, rev_id
+                        )
+                        result.summary_comment_id = rev_id
+                        result.published_count += 1
+                    for _fnd, fid, imarker, _pl in pending_inline:
+                        record_pub(fid, CommentScope.INLINE_COMMENT, imarker, PublishStatus.PUBLISHED, rev_id)
+                        result.published_count += 1
+                    return result
+                except (httpx.TimeoutException, httpx.HTTPError) as exc:
+                    if not has_summary:
+                        result.needs_reconciliation_count += 1
+                        record_pub(
+                            None,
+                            CommentScope.PR_SUMMARY,
+                            summary_marker,
+                            PublishStatus.NEEDS_RECONCILIATION,
+                            retry_inc=1,
+                            detail=str(exc),
+                        )
+                    for _fnd, fid, imarker, _pl in pending_inline:
+                        result.needs_reconciliation_count += 1
+                        record_pub(
+                            fid,
+                            CommentScope.INLINE_COMMENT,
+                            imarker,
+                            PublishStatus.NEEDS_RECONCILIATION,
+                            retry_inc=1,
+                            detail=str(exc),
+                        )
+                    result.warnings.append(f"Atomic PR review network error: {exc}")
+                    return result
+                except GitHubAPIError as exc:
+                    if exc.status_code == 422 and pending_inline:
+                        result.warnings.append(f"Atomic PR review rejected (422), falling back: {exc}")
+                        fallback_to_individual = True
+                    else:
+                        st = PublishStatus.NEEDS_RECONCILIATION if exc.retryable else PublishStatus.FAILED
+                        if not has_summary:
+                            if exc.retryable:
+                                result.needs_reconciliation_count += 1
+                            else:
+                                result.failed_count += 1
+                            record_pub(
+                                None,
+                                CommentScope.PR_SUMMARY,
+                                summary_marker,
+                                st,
+                                retry_inc=1 if exc.retryable else 0,
+                                detail=str(exc),
+                            )
+                        for _fnd, fid, imarker, _pl in pending_inline:
+                            if exc.retryable:
+                                result.needs_reconciliation_count += 1
+                            else:
+                                result.failed_count += 1
+                            record_pub(
+                                fid,
+                                CommentScope.INLINE_COMMENT,
+                                imarker,
+                                st,
+                                retry_inc=1 if exc.retryable else 0,
+                                detail=str(exc),
+                            )
+                        result.warnings.append(f"Atomic PR review failed: {exc}")
+                        return result
+                if fallback_to_individual:
+                    result = PublishResult(warnings=list(result.warnings))
+            else:
+                return result
+
         try:
             if summary_marker in summary_markers:
                 cid = summary_markers[summary_marker]
@@ -244,16 +407,7 @@ class GitHubPublisher:
                 result.reconciled_count += 1
                 continue
 
-            payload: dict[str, Any] = {
-                "body": render_inline_comment(fnd, marker_key=inline_marker, redact=True),
-                "commit_id": report.snapshot.head_commit_sha,
-                "path": fnd.file_path,
-                "line": fnd.end_line,
-                "side": fnd.diff_side.value,
-            }
-            if fnd.start_line < fnd.end_line:
-                payload["start_line"] = fnd.start_line
-                payload["start_side"] = fnd.diff_side.value
+            payload = _build_inline_payload(fnd, inline_marker, commit_id=report.snapshot.head_commit_sha)
 
             try:
                 resp_c = client.create_review_comment(repo_full_name, pr_number, payload)

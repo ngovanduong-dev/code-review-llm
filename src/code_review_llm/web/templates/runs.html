@@ -28,6 +28,116 @@
   </div>
 </section>
 
+{% if auth_required %}
+<section class="panel auth-panel" aria-label="Operator authentication">
+  {% if authorized %}
+  <div class="auth-row">
+    <span class="badge badge-success">Operator Authenticated</span>
+    <form method="post" action="/auth/logout">
+      <button class="btn btn-secondary btn-sm" type="submit">Sign Out</button>
+    </form>
+  </div>
+  {% else %}
+  <form class="filter-bar" method="post" action="/auth/login-form">
+    <div class="field field-grow">
+      <label for="operator-token">Operator Token</label>
+      <input id="operator-token" name="token" type="password" autocomplete="current-password" required placeholder="Enter CODE_REVIEW_LLM_API_TOKEN to trigger PR reviews or feedback">
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="submit">Sign In</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="panel" aria-labelledby="heading-live-review">
+  <div class="panel-head">
+    <h2 id="heading-live-review">Review GitHub Pull Request</h2>
+    <span class="meta-sub">Default model: <code class="mono">{{ default_model }}</code></span>
+  </div>
+  <form id="live-review-form" class="live-review-form">
+    <div class="field field-grow">
+      <label for="live-pr-url">GitHub PR URL</label>
+      <input id="live-pr-url" name="pr_url" type="url" required autocomplete="off" placeholder="https://github.com/owner/repo/pull/12">
+    </div>
+    <div class="field">
+      <label for="live-mode">Mode</label>
+      <select id="live-mode" name="mode">
+        {% for m in modes %}
+        <option value="{{ m }}" {% if m == "D_HYBRID" %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="live-provider">Provider</label>
+      <select id="live-provider" name="provider">
+        <option value="auto" selected>auto</option>
+        <option value="gemini">gemini</option>
+        <option value="groq">groq</option>
+        <option value="cerebras">cerebras</option>
+        <option value="openrouter">openrouter</option>
+        <option value="replay">replay</option>
+      </select>
+    </div>
+    <div class="check-group">
+      <label class="check-label" for="live-allow-ext">
+        <input id="live-allow-ext" name="allow_external_llm" type="checkbox" checked>
+        <span>External LLM</span>
+      </label>
+      <label class="check-label" for="live-publish">
+        <input id="live-publish" name="publish" type="checkbox">
+        <span>Publish PR Review</span>
+      </label>
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="submit">Run PR Review</button>
+    </div>
+    <p id="live-review-status" class="feedback-status" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+<section id="live-jobs-panel" class="panel" aria-labelledby="heading-jobs" {% if not jobs %}hidden{% endif %}>
+  <div class="panel-head">
+    <h2 id="heading-jobs">Background Review Jobs</h2>
+    <a class="meta-link" href="/api/jobs">Jobs JSON</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table-runs">
+      <thead>
+        <tr>
+          <th scope="col">Job</th>
+          <th scope="col">Target PR</th>
+          <th scope="col">Mode</th>
+          <th scope="col">Status</th>
+          <th scope="col">Result</th>
+        </tr>
+      </thead>
+      <tbody id="live-jobs-body">
+        {% for j in jobs %}
+        <tr>
+          <td data-label="Job" class="mono num">{{ j.job_id }}</td>
+          <td data-label="Target PR" class="mono">{{ j.repo_full_name }} #{{ j.pr_number }}</td>
+          <td data-label="Mode" class="mono">{{ j.mode }}</td>
+          <td data-label="Status">
+            <span class="badge {% if j.status == 'COMPLETED' %}badge-success{% elif j.status == 'FAILED' %}badge-danger{% elif j.status == 'RUNNING' %}badge-warn{% else %}badge-neutral{% endif %}">{{ j.status }}</span>
+          </td>
+          <td data-label="Result" class="num">
+            {% if j.status == "COMPLETED" and j.run_id %}
+            <a class="run-link" href="/runs/{{ j.run_id }}">Run #{{ j.run_id }} ({{ j.findings_count or 0 }} findings)</a>
+            {% elif j.status == "FAILED" %}
+            <span>{{ j.error_detail or "Job failed" }}</span>
+            {% else %}
+            <span>Processing...</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <section class="panel" aria-label="Filter review runs">
   <form class="filter-bar" method="get" action="/">
     <div class="field">

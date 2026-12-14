@@ -24,6 +24,11 @@ from code_review_llm.domain import (
 from code_review_llm.ingest import GitHubClient, InputRejectedError, ingest_github_pr, ingest_local_repo
 from code_review_llm.llm import LLMProvider, build_provider_from_spec
 from code_review_llm.pipeline import OrchestratorConfig, ReviewOrchestrator, save_review_run
+from code_review_llm.repo_config import (
+    apply_repo_config,
+    load_github_repo_config,
+    load_local_repo_config,
+)
 from code_review_llm.reporters import (
     GitHubPublisher,
     redact_run_detail_dict,
@@ -126,6 +131,10 @@ def review_cmd(
         allow_external_llm=allow_external_llm,
         exclude_globs=exclude or [],
     )
+    repo_cfg, cfg_warn = load_local_repo_config(Path(repo_path))
+    if cfg_warn:
+        typer.echo(f"Warning: {cfg_warn}", err=True)
+    policy, disabled_rules, severity_overrides = apply_repo_config(policy, repo_cfg)
     try:
         ingest = ingest_local_repo(
             Path(repo_path),
@@ -138,10 +147,17 @@ def review_cmd(
         typer.echo(f"Input rejected: {exc}", err=True)
         raise typer.Exit(code=2) from exc
 
+    enable_verify = not no_verify
+    if enable_verify and repo_cfg is not None and repo_cfg.enable_verification is not None:
+        enable_verify = repo_cfg.enable_verification
     llm_provider = None if mode == ExecutionMode.A_STATIC else _build_provider(provider)
     orchestrator = ReviewOrchestrator(
         provider=llm_provider,
-        config=OrchestratorConfig(enable_verification=not no_verify),
+        config=OrchestratorConfig(
+            enable_verification=enable_verify,
+            disabled_rules=disabled_rules or None,
+            severity_overrides=severity_overrides or None,
+        ),
     )
     request = ReviewRequest(
         repo_full_name=ingest.snapshot.repo_full_name,
@@ -278,6 +294,20 @@ def review_pr_cmd(
         bool, typer.Option("--allow-fork-prs", help="Allow reviewing fork PRs")
     ] = False,
     publish: Annotated[bool, typer.Option("--publish", help="Publish review comments to GitHub")] = False,
+    atomic_review: Annotated[
+        bool,
+        typer.Option(
+            "--atomic-review/--no-atomic-review",
+            help="Publish summary and inline comments as one atomic GitHub PR review",
+        ),
+    ] = True,
+    repo_config: Annotated[
+        bool,
+        typer.Option(
+            "--repo-config/--no-repo-config",
+            help="Load .code-review-llm.yaml from the target repository",
+        ),
+    ] = False,
     max_files: Annotated[int, typer.Option("--max-files", min=1)] = 10,
     max_diff_lines: Annotated[int, typer.Option("--max-diff-lines", min=1)] = 800,
     max_input_tokens: Annotated[int, typer.Option("--max-input-tokens", min=0)] = 12000,
@@ -306,6 +336,17 @@ def review_pr_cmd(
         exclude_globs=exclude or [],
     )
     gh_client = GitHubClient()
+    repo_cfg = None
+    if repo_config:
+        try:
+            pr_meta_raw = gh_client.get_pull_request(repo_full_name, pr_number)
+            base_ref_sha = str(((pr_meta_raw.get("base") or {}).get("sha")) or "HEAD")
+            repo_cfg, cfg_warn = load_github_repo_config(gh_client, repo_full_name, base_ref_sha)
+            if cfg_warn:
+                typer.echo(f"Warning: {cfg_warn}", err=True)
+        except Exception:
+            repo_cfg = None
+    policy, disabled_rules, severity_overrides = apply_repo_config(policy, repo_cfg)
     try:
         ingest, meta = ingest_github_pr(
             repo_full_name,
@@ -318,10 +359,20 @@ def review_pr_cmd(
         typer.echo(f"Input rejected: {exc}", err=True)
         raise typer.Exit(code=2) from exc
 
+    enable_verify = not no_verify
+    if enable_verify and repo_cfg is not None and repo_cfg.enable_verification is not None:
+        enable_verify = repo_cfg.enable_verification
+    eff_atomic = atomic_review
+    if repo_cfg is not None and repo_cfg.atomic_review is not None:
+        eff_atomic = repo_cfg.atomic_review
     llm_provider = None if mode == ExecutionMode.A_STATIC else _build_provider(provider)
     orchestrator = ReviewOrchestrator(
         provider=llm_provider,
-        config=OrchestratorConfig(enable_verification=not no_verify),
+        config=OrchestratorConfig(
+            enable_verification=enable_verify,
+            disabled_rules=disabled_rules or None,
+            severity_overrides=severity_overrides or None,
+        ),
     )
     request = ReviewRequest(
         repo_full_name=ingest.snapshot.repo_full_name,
@@ -367,14 +418,25 @@ def review_pr_cmd(
                     run_id=report.run_id,
                 )
             if publish:
-                publisher.publish_report(report, gh_client, store=store, auto_publish_pr=True)
+                publisher.publish_report(
+                    report,
+                    gh_client,
+                    store=store,
+                    auto_publish_pr=True,
+                    atomic_review=eff_atomic,
+                )
         finally:
             conn.close()
     else:
         if output:
             write_report_file(rendered_out, Path(output), artifact_type=artifact_type)
         if publish:
-            publisher.publish_report(report, gh_client, auto_publish_pr=True)
+            publisher.publish_report(
+                report,
+                gh_client,
+                auto_publish_pr=True,
+                atomic_review=eff_atomic,
+            )
 
     if json_out:
         typer.echo(render_json_report(report))
@@ -399,6 +461,17 @@ def serve_cmd(
     allow_fork_prs: Annotated[
         bool, typer.Option("--allow-fork-prs", help="Allow webhook processing for fork PRs")
     ] = False,
+    api_token: Annotated[
+        str | None,
+        typer.Option("--api-token", help="Bearer/cookie operator token for mutating UI/API routes"),
+    ] = None,
+    webhook_autorun: Annotated[
+        bool | None,
+        typer.Option(
+            "--webhook-autorun/--no-webhook-autorun",
+            help="Automatically execute reviews asynchronously when webhooks arrive",
+        ),
+    ] = None,
 ) -> None:
     import uvicorn
 
@@ -410,5 +483,7 @@ def serve_cmd(
         db_path=db,
         webhook_secret=webhook_secret,
         allow_fork_prs=allow_fork_prs,
+        api_token=api_token,
+        enable_webhook_worker=webhook_autorun,
     )
     uvicorn.run(web_app, host=host, port=port)

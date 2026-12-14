@@ -120,6 +120,10 @@ body {
   letter-spacing: 0.04em;
 }
 
+.brand-name {
+  white-space: nowrap;
+}
+
 .brand-tag {
   color: var(--ink-muted);
   font-weight: 500;
@@ -176,11 +180,78 @@ body {
   padding-bottom: 10px;
 }
 
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .page-head h1 {
   margin: 0;
   font-size: 24px;
   line-height: 1.25;
   letter-spacing: -0.01em;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-review-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.check-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.check-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-primary);
+}
+
+.auth-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.meta-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  text-decoration: none;
 }
 
 .subtitle {
@@ -497,39 +568,67 @@ body {
   color: var(--ink-secondary);
 }
 
-.funnel-bar-track {
+.funnel-progress {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
   height: 10px;
   border-radius: 4px;
   background-color: var(--bg-inset);
-  overflow: hidden;
   border: 1px solid var(--border-hairline);
+  overflow: hidden;
+  display: block;
 }
 
-.funnel-bar {
-  height: 100%;
+.funnel-progress::-webkit-progress-bar {
+  background-color: var(--bg-inset);
 }
 
-.bar-neutral {
+.progress-neutral::-webkit-progress-value {
   background-color: #475569;
 }
 
-.bar-accent {
+.progress-accent::-webkit-progress-value {
   background-color: #1e3a8a;
 }
 
-.bar-muted {
+.progress-muted::-webkit-progress-value {
   background-color: #64748b;
 }
 
-.bar-warn {
+.progress-warn::-webkit-progress-value {
   background-color: #b45309;
 }
 
-.bar-danger {
+.progress-danger::-webkit-progress-value {
   background-color: #991b1b;
 }
 
-.bar-success {
+.progress-success::-webkit-progress-value {
+  background-color: #166534;
+}
+
+.progress-neutral::-moz-progress-bar {
+  background-color: #475569;
+}
+
+.progress-accent::-moz-progress-bar {
+  background-color: #1e3a8a;
+}
+
+.progress-muted::-moz-progress-bar {
+  background-color: #64748b;
+}
+
+.progress-warn::-moz-progress-bar {
+  background-color: #b45309;
+}
+
+.progress-danger::-moz-progress-bar {
+  background-color: #991b1b;
+}
+
+.progress-success::-moz-progress-bar {
   background-color: #166534;
 }
 
@@ -758,7 +857,7 @@ body {
   min-height: 44px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0;
 }
 
 .empty-state {
@@ -836,9 +935,14 @@ body {
     text-align: right;
   }
 
-  .feedback-form {
+  .feedback-form,
+  .live-review-form {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .check-group {
+    width: 100%;
   }
 
   .field,
@@ -846,9 +950,25 @@ body {
   .fb-field,
   .fb-field-grow,
   .fb-submit-wrap,
-  .fb-submit-wrap .btn {
+  .fb-submit-wrap .btn,
+  .filter-actions,
+  .filter-actions .btn {
     flex: 0 0 auto;
     width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .header-inner {
+    gap: 8px;
+  }
+
+  .brand-tag {
+    display: none;
+  }
+
+  .nav-link {
+    padding: 0 8px;
   }
 }
 

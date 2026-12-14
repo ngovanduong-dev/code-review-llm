@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from code_review_llm.domain import ReviewFinding, ReviewReport
+from code_review_llm.domain import DiffSide, FixVerificationStatus, ReviewFinding, ReviewReport
 from code_review_llm.reporters.json_reporter import sort_findings
 from code_review_llm.reporters.redactor import redact_report, redact_text
 
@@ -34,6 +34,15 @@ def _format_marker(marker_key: str) -> str:
     return f"<!-- code-review-llm:marker:{clean_key} -->"
 
 
+def _is_github_suggestion_eligible(finding: ReviewFinding) -> bool:
+    return (
+        finding.fix_verification_status == FixVerificationStatus.VERIFIED
+        and finding.diff_side == DiffSide.RIGHT
+        and finding.hunk_index is not None
+        and bool(finding.suggested_fix and finding.suggested_fix.strip())
+    )
+
+
 def render_inline_comment(
     finding: ReviewFinding,
     marker_key: str,
@@ -59,7 +68,8 @@ def render_inline_comment(
         escape_markdown_text(explanation),
     ]
     if fix_text and fix_text.strip():
-        lines.extend(["", "Suggested fix:", safe_code_fence(fix_text, lang="python")])
+        fence_lang = "suggestion" if _is_github_suggestion_eligible(finding) else "python"
+        lines.extend(["", "Suggested fix:", safe_code_fence(fix_text, lang=fence_lang)])
     return "\n".join(lines)
 
 
