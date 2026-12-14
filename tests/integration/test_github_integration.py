@@ -23,6 +23,7 @@ from code_review_llm.domain import (
     EvidenceStatus,
     ExecutionMode,
     FindingKind,
+    FixVerificationStatus,
     InputSource,
     PatchStatus,
     PublishStatus,
@@ -45,7 +46,7 @@ from code_review_llm.ingest import (
     verify_github_signature,
 )
 from code_review_llm.pipeline import ReviewOrchestrator, save_review_run
-from code_review_llm.reporters import GitHubPublisher
+from code_review_llm.reporters import GitHubPublisher, render_inline_comment
 
 
 def _b64(text: str) -> str:
@@ -742,3 +743,156 @@ def test_github_ingest_fetches_unchanged_imported_context() -> None:
     client = GitHubClient(GitHubConfig(token="tok-cross"))
     ingest, _meta = ingest_github_pr(repo, 5, client=client)
     assert "billing/rates.py" in ingest.head_contents
+
+
+def test_render_inline_comment_suggestion_eligibility() -> None:
+    verified = ReviewFinding(
+        issue_fingerprint="fp-sug-1",
+        file_path="app.py",
+        diff_side=DiffSide.RIGHT,
+        start_line=4,
+        end_line=4,
+        hunk_index=1,
+        category=Category.FUNCTIONAL,
+        finding_kind=FindingKind.DEFECT,
+        severity=Severity.HIGH,
+        evidence_status=EvidenceStatus.GROUNDED,
+        title="Mutable default",
+        explanation="Shared across calls",
+        code_evidence="def f(x=[]):",
+        suggested_fix="def f(x=None):",
+        fix_verification_status=FixVerificationStatus.VERIFIED,
+        sources=[SourceType.AST_CUSTOM],
+    )
+    rendered_sug = render_inline_comment(verified, "m1")
+    assert "```suggestion\ndef f(x=None):\n```" in rendered_sug
+
+    unverified = verified.model_copy(update={"fix_verification_status": FixVerificationStatus.UNVERIFIED})
+    assert "```python\ndef f(x=None):\n```" in render_inline_comment(unverified, "m2")
+
+    left_side = verified.model_copy(update={"diff_side": DiffSide.LEFT})
+    assert "```python\ndef f(x=None):\n```" in render_inline_comment(left_side, "m3")
+
+
+@respx.mock
+def test_github_publisher_atomic_review_and_422_fallback(tmp_path: Path) -> None:
+    repo = "org/atomic"
+    head_sha = "c" * 40
+    client = GitHubClient(GitHubConfig(token="tok-atomic"))
+    publisher = GitHubPublisher()
+    now = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)
+
+    snap = CodeSnapshot(
+        repo_full_name=repo,
+        input_source=InputSource.GITHUB_PR,
+        base_commit_sha="a" * 40,
+        head_commit_sha=head_sha,
+        merge_base_sha="a" * 40,
+        diff_hash="d" * 64,
+        total_files=1,
+        total_additions=2,
+        total_deletions=1,
+        pr_number=8,
+        files=[ChangedFile(old_path="a.py", new_path="a.py", change_type=ChangeType.MODIFIED)],
+    )
+    fnd = ReviewFinding(
+        issue_fingerprint="fp-atomic-1",
+        file_path="a.py",
+        diff_side=DiffSide.RIGHT,
+        start_line=2,
+        end_line=2,
+        hunk_index=1,
+        category=Category.FUNCTIONAL,
+        finding_kind=FindingKind.DEFECT,
+        severity=Severity.HIGH,
+        evidence_status=EvidenceStatus.GROUNDED,
+        title="Mutable default",
+        explanation="Use None default",
+        code_evidence="def f(x=[]):",
+        suggested_fix="def f(x=None):",
+        fix_verification_status=FixVerificationStatus.VERIFIED,
+        sources=[SourceType.AST_CUSTOM],
+    )
+    req = ReviewRequest(repo_full_name=repo, execution_mode=ExecutionMode.A_STATIC)
+    report = ReviewReport(
+        idempotency_key="idem-atomic-1",
+        snapshot=snap,
+        execution_mode=ExecutionMode.A_STATIC,
+        context_policy=ContextPolicy.NOT_APPLICABLE,
+        run_status=RunStatus.COMPLETED,
+        is_full_coverage=True,
+        findings=[fnd],
+        quality_assessments=[
+            QualityAssessment(
+                dimension_name=c,
+                rubric_version="rubric-v1",
+                assessment_status=AssessmentStatus.NO_ISSUES_OBSERVED,
+                is_scope_complete=True,
+                summary_rationale="ok",
+            )
+            for c in Category
+        ],
+        created_at=now,
+    )
+    conn = open_connection(tmp_path / "atomic.db")
+    init_schema(conn)
+    store = ReviewStore(conn)
+    saved = save_review_run(store, req, report)
+
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/8").mock(
+        return_value=httpx.Response(
+            200,
+            json={"number": 8, "head": {"sha": head_sha, "ref": "h"}, "base": {"ref": "main"}},
+        )
+    )
+    issue_list = respx.get(f"https://api.github.com/repos/{repo}/issues/8/comments")
+    issue_list.mock(return_value=httpx.Response(200, json=[]))
+    review_list = respx.get(f"https://api.github.com/repos/{repo}/pulls/8/comments")
+    review_list.mock(return_value=httpx.Response(200, json=[]))
+    review_post = respx.post(f"https://api.github.com/repos/{repo}/pulls/8/reviews").mock(
+        return_value=httpx.Response(200, json={"id": 777})
+    )
+
+    pub1 = publisher.publish_report(saved, client, store=store, auto_publish_pr=True, atomic_review=True)
+    assert pub1.published_count == 2
+    assert pub1.summary_comment_id == "777"
+    sent_payload = json.loads(review_post.calls[0].request.content.decode("utf-8"))
+    assert sent_payload["event"] == "COMMENT"
+    assert len(sent_payload["comments"]) == 1
+    assert "```suggestion" in sent_payload["comments"][0]["body"]
+    assert "commit_id" not in sent_payload["comments"][0]
+
+    respx.post(f"https://api.github.com/repos/{repo}/pulls/9/reviews").mock(
+        return_value=httpx.Response(422, json={"message": "Unprocessable line"})
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/9").mock(
+        return_value=httpx.Response(
+            200,
+            json={"number": 9, "head": {"sha": head_sha, "ref": "h"}, "base": {"ref": "main"}},
+        )
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/issues/9/comments").mock(
+        return_value=httpx.Response(200, json=[])
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/9/comments").mock(
+        return_value=httpx.Response(200, json=[])
+    )
+    fb_summary = respx.post(f"https://api.github.com/repos/{repo}/issues/9/comments").mock(
+        return_value=httpx.Response(201, json={"id": 888})
+    )
+    fb_inline = respx.post(f"https://api.github.com/repos/{repo}/pulls/9/comments").mock(
+        return_value=httpx.Response(201, json={"id": 889})
+    )
+    saved_9 = save_review_run(
+        store,
+        req,
+        report.model_copy(
+            update={"idempotency_key": "idem-atomic-9", "snapshot": snap.model_copy(update={"pr_number": 9})}
+        ),
+    )
+    pub_fb = publisher.publish_report(saved_9, client, store=store, auto_publish_pr=True, atomic_review=True)
+    assert fb_summary.call_count == 1
+    assert fb_inline.call_count == 1
+    assert pub_fb.published_count == 2
+    assert any("422" in w for w in pub_fb.warnings)
+    conn.close()

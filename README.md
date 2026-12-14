@@ -59,11 +59,14 @@ uv run code-review-llm export 1 --db ./code_review_llm.db --output ./run1.json
 uv run code-review-llm purge --db ./code_review_llm.db
 ```
 
-### Docker
+### Docker and Production Service
 
 ```bash
+cp .env.example .env
 docker compose up --build
 ```
+
+For `$0` cloud deployment on Render.com (`render.yaml`) or Hugging Face Spaces (`Dockerfile`), async GitHub webhook execution (`CODE_REVIEW_LLM_WEBHOOK_AUTORUN=true`), live PR Console triggers (`POST /api/reviews/github`), operator auth (`CODE_REVIEW_LLM_API_TOKEN`), and per-repository `.code-review-llm.yaml` configuration, see [docs/deployment.md](docs/deployment.md) and [DESIGN.md](DESIGN.md).
 
 ### GitHub Action
 

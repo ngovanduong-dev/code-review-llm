@@ -38,6 +38,9 @@
       {% if run.pr_title %}· {{ run.pr_title }}{% endif %}
     </p>
   </div>
+  <div class="head-actions">
+    <a class="btn btn-secondary" href="/api/runs/{{ run.run_id }}">Export JSON</a>
+  </div>
 </section>
 
 {% if run.is_stale %}
@@ -86,37 +89,37 @@
     <div class="funnel-list">
       <div class="funnel-row">
         <span class="funnel-label">Raw Candidates</span>
-        <div class="funnel-bar-track"><div class="funnel-bar bar-neutral" style="width: {{ funnel.pct.total }}%"></div></div>
+        <progress class="funnel-progress progress-neutral" value="{{ funnel.pct.total }}" max="100" aria-label="Raw candidates"></progress>
         <span class="funnel-count num">{{ funnel.total }}</span>
       </div>
       <div class="funnel-row">
         <span class="funnel-label">Kept Primary</span>
-        <div class="funnel-bar-track"><div class="funnel-bar bar-accent" style="width: {{ funnel.pct.KEPT }}%"></div></div>
+        <progress class="funnel-progress progress-accent" value="{{ funnel.pct.KEPT }}" max="100" aria-label="Kept primary"></progress>
         <span class="funnel-count num">{{ funnel.KEPT }}</span>
       </div>
       <div class="funnel-row">
         <span class="funnel-label">Merged Duplicates</span>
-        <div class="funnel-bar-track"><div class="funnel-bar bar-muted" style="width: {{ funnel.pct.DROPPED_DUPLICATE }}%"></div></div>
+        <progress class="funnel-progress progress-muted" value="{{ funnel.pct.DROPPED_DUPLICATE }}" max="100" aria-label="Merged duplicates"></progress>
         <span class="funnel-count num">{{ funnel.DROPPED_DUPLICATE }}</span>
       </div>
       <div class="funnel-row">
         <span class="funnel-label">Dropped Ungrounded</span>
-        <div class="funnel-bar-track"><div class="funnel-bar bar-warn" style="width: {{ funnel.pct.DROPPED_UNGROUNDED }}%"></div></div>
+        <progress class="funnel-progress progress-warn" value="{{ funnel.pct.DROPPED_UNGROUNDED }}" max="100" aria-label="Dropped ungrounded"></progress>
         <span class="funnel-count num">{{ funnel.DROPPED_UNGROUNDED }}</span>
       </div>
       <div class="funnel-row">
         <span class="funnel-label">Dropped Invalid Line</span>
-        <div class="funnel-bar-track"><div class="funnel-bar bar-danger" style="width: {{ funnel.pct.DROPPED_INVALID_LINE }}%"></div></div>
+        <progress class="funnel-progress progress-danger" value="{{ funnel.pct.DROPPED_INVALID_LINE }}" max="100" aria-label="Dropped invalid line"></progress>
         <span class="funnel-count num">{{ funnel.DROPPED_INVALID_LINE }}</span>
       </div>
       <div class="funnel-row">
         <span class="funnel-label">Pre-existing Isolated</span>
-        <div class="funnel-bar-track"><div class="funnel-bar bar-muted" style="width: {{ funnel.pct.PRE_EXISTING }}%"></div></div>
+        <progress class="funnel-progress progress-muted" value="{{ funnel.pct.PRE_EXISTING }}" max="100" aria-label="Pre-existing isolated"></progress>
         <span class="funnel-count num">{{ funnel.PRE_EXISTING }}</span>
       </div>
       <div class="funnel-row">
         <span class="funnel-label"><strong>Final Findings</strong></span>
-        <div class="funnel-bar-track"><div class="funnel-bar bar-success" style="width: {{ funnel.pct.findings }}%"></div></div>
+        <progress class="funnel-progress progress-success" value="{{ funnel.pct.findings }}" max="100" aria-label="Final findings"></progress>
         <span class="funnel-count num"><strong>{{ funnel.findings_total }}</strong></span>
       </div>
     </div>
@@ -329,90 +332,5 @@
     {% endif %}
   </details>
 </section>
-
-<script>
-(function () {
-  var forms = document.querySelectorAll(".feedback-form");
-  forms.forEach(function (form) {
-    var selectEl = form.querySelector(".fb-label-select");
-    var noteEl = form.querySelector(".fb-note-input");
-    var statusEl = form.querySelector(".feedback-status");
-    var findingId = form.getAttribute("data-finding-id");
-
-    function syncRequired() {
-      if (selectEl.value === "INVALID") {
-        noteEl.setAttribute("required", "required");
-      } else {
-        noteEl.removeAttribute("required");
-      }
-    }
-    selectEl.addEventListener("change", syncRequired);
-    syncRequired();
-
-    form.addEventListener("submit", async function (ev) {
-      ev.preventDefault();
-      statusEl.textContent = "";
-      statusEl.className = "feedback-status";
-      var label = selectEl.value;
-      var note = noteEl.value.trim();
-      var userInput = form.querySelector("input[name='username']");
-      var username = userInput ? userInput.value.trim() : "reviewer";
-
-      if (label === "INVALID" && !note) {
-        statusEl.textContent = "A non-blank reason note is required when marking a finding INVALID.";
-        statusEl.classList.add("status-err");
-        noteEl.focus();
-        return;
-      }
-
-      try {
-        var resp = await fetch("/api/findings/" + findingId + "/feedback", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            feedback_label: label,
-            reason_note: note || null,
-            username: username || "reviewer"
-          })
-        });
-        var data = await resp.json();
-        if (!resp.ok) {
-          statusEl.textContent = data.detail || "Failed to save feedback.";
-          statusEl.classList.add("status-err");
-          return;
-        }
-        var listEl = document.getElementById("feedback-list-" + findingId);
-        var emptyHint = listEl.querySelector(".empty-fb");
-        if (emptyHint) {
-          emptyHint.remove();
-        }
-        var entry = document.createElement("div");
-        entry.className = "feedback-entry";
-        var badge = document.createElement("span");
-        badge.className = "badge " + (label === "VALID" ? "badge-success" : label === "INVALID" ? "badge-danger" : "badge-warn");
-        badge.textContent = data.feedback_label;
-        var meta = document.createElement("span");
-        meta.className = "meta-sub num";
-        meta.textContent = "rev " + data.revision_no + " · " + data.username;
-        entry.appendChild(badge);
-        entry.appendChild(meta);
-        if (data.reason_note) {
-          var noteSpan = document.createElement("span");
-          noteSpan.className = "feedback-note";
-          noteSpan.textContent = data.reason_note;
-          entry.appendChild(noteSpan);
-        }
-        listEl.prepend(entry);
-        noteEl.value = "";
-        statusEl.textContent = "Saved revision " + data.revision_no + ".";
-        statusEl.classList.add("status-ok");
-      } catch (err) {
-        statusEl.textContent = "Network error while saving feedback.";
-        statusEl.classList.add("status-err");
-      }
-    });
-  });
-})();
-</script>
 {% endif %}
 {% endblock %}

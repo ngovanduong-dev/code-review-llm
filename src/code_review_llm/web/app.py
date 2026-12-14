@@ -1,12 +1,18 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
+import re
 import sqlite3
 import threading
-from collections.abc import Iterator
-from contextlib import contextmanager
+import time
+from collections import deque
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -16,9 +22,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from code_review_llm.config_paths import load_dotenv_if_present
 from code_review_llm.db import ReviewStore, init_schema, open_connection
-from code_review_llm.domain import Category, ExecutionMode, FeedbackLabel, RunStatus
-from code_review_llm.ingest import WebhookAuthError, process_github_webhook
+from code_review_llm.domain import Category, ContextPolicy, ExecutionMode, FeedbackLabel, RunStatus
+from code_review_llm.ingest import GitHubClient, WebhookAuthError, process_github_webhook
+from code_review_llm.llm import LLMProvider
 from code_review_llm.reporters.redactor import redact_run_detail_dict, redact_text
+from code_review_llm.web.worker import ReviewJobSpec, ReviewWorker, WorkerQueueFullError
 
 _WEB_DIR = Path(__file__).resolve().parent
 _TEMPLATES_DIR = _WEB_DIR / "templates"
@@ -27,6 +35,10 @@ _ORDERED_CATEGORIES = tuple(c.value for c in Category)
 _MAX_WEBHOOK_BYTES = 1_048_576
 _MAX_REASON_NOTE_LEN = 2000
 _MAX_USERNAME_LEN = 100
+_PR_URL_RE = re.compile(r"^https?://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/pull/(\d+)(?:[/?#].*)?$")
+_REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_VALID_PROVIDERS = frozenset({"auto", "replay", "gemini", "groq", "cerebras", "openrouter"})
+_AUTH_COOKIE_NAME = "crl_auth"
 
 
 class FeedbackCreateRequest(BaseModel):
@@ -42,6 +54,48 @@ class FeedbackCreateRequest(BaseModel):
             if not self.reason_note or not self.reason_note.strip():
                 raise ValueError("reason_note is required when feedback_label is INVALID")
         return self
+
+
+class LiveReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pr_url: str | None = Field(default=None, max_length=300)
+    repo_full_name: str | None = Field(default=None, max_length=140)
+    pr_number: int | None = Field(default=None, ge=1)
+    mode: ExecutionMode = ExecutionMode.D_HYBRID
+    context_policy: ContextPolicy = ContextPolicy.DIFF_AST_INTENT
+    provider: str = Field(default="auto", min_length=1, max_length=64)
+    model: str | None = Field(default=None, max_length=120)
+    allow_external_llm: bool = True
+    publish: bool = False
+    atomic_review: bool = True
+    allow_fork_prs: bool = False
+
+    @model_validator(mode="after")
+    def validate_target_and_provider(self) -> LiveReviewRequest:
+        raw_url = (self.pr_url or "").strip()
+        if raw_url:
+            m = _PR_URL_RE.match(raw_url)
+            if not m:
+                raise ValueError("pr_url must be a valid https://github.com/<owner>/<repo>/pull/<number> URL")
+            self.repo_full_name = m.group(1)
+            self.pr_number = int(m.group(2))
+        else:
+            slug = (self.repo_full_name or "").strip()
+            if not _REPO_SLUG_RE.match(slug) or self.pr_number is None:
+                raise ValueError("Provide either pr_url or both repo_full_name and pr_number")
+            self.repo_full_name = slug
+        parts = [p.strip().lower() for p in self.provider.split(",") if p.strip()]
+        if not parts or any(p not in _VALID_PROVIDERS for p in parts):
+            raise ValueError(f"Unsupported provider specification: {self.provider}")
+        self.provider = ",".join(parts)
+        return self
+
+
+class AuthLoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(min_length=1, max_length=512)
 
 
 def _sanitize_run_summary(item: dict[str, Any]) -> dict[str, Any]:
@@ -109,16 +163,36 @@ def _order_assessments(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return ordered
 
 
+def _auth_cookie_digest(secret: str) -> str:
+    return hmac.new(secret.encode("utf-8"), b"crl-session-v1", hashlib.sha256).hexdigest()
+
+
 def create_app(
     db_path: Path | str = "code_review_llm.db",
     webhook_secret: str | None = None,
     allow_fork_prs: bool = False,
+    api_token: str | None = None,
+    enable_webhook_worker: bool | None = None,
+    review_rate_limit: int = 10,
+    github_client_factory: Callable[[], GitHubClient] | None = None,
+    provider_factory: Callable[[str], LLMProvider | None] | None = None,
 ) -> FastAPI:
     load_dotenv_if_present()
     db_target = str(db_path)
     is_memory = db_target == ":memory:"
     lock = threading.Lock()
     shared_conn: sqlite3.Connection | None = None
+
+    effective_api_token = (
+        api_token.strip()
+        if api_token is not None
+        else os.environ.get("CODE_REVIEW_LLM_API_TOKEN", "").strip()
+    )
+    webhook_autorun = (
+        enable_webhook_worker
+        if enable_webhook_worker is not None
+        else os.environ.get("CODE_REVIEW_LLM_WEBHOOK_AUTORUN", "").strip().lower() in ("1", "true", "yes")
+    )
 
     if is_memory:
         shared_conn = open_connection(":memory:")
@@ -143,7 +217,64 @@ def create_app(
             finally:
                 conn.close()
 
-    app = FastAPI(title="Code Review LLM Console", version="0.1.0")
+    worker = ReviewWorker(
+        store_factory=_store_ctx,
+        github_client_factory=github_client_factory,
+        provider_factory=provider_factory,
+    )
+    rate_lock = threading.Lock()
+    rate_buckets: dict[str, deque[float]] = {}
+
+    def _is_authorized(request: Request) -> bool:
+        if not effective_api_token:
+            return True
+        auth_hdr = request.headers.get("authorization", "").strip()
+        if auth_hdr.lower().startswith("bearer "):
+            supplied = auth_hdr[7:].strip()
+            if hmac.compare_digest(supplied, effective_api_token):
+                return True
+        cookie_val = request.cookies.get(_AUTH_COOKIE_NAME, "").strip()
+        expected_cookie = _auth_cookie_digest(effective_api_token)
+        return bool(cookie_val) and hmac.compare_digest(cookie_val, expected_cookie)
+
+    def _require_auth(request: Request) -> None:
+        if not _is_authorized(request):
+            raise HTTPException(status_code=401, detail="Operator authentication required")
+
+    def _check_csrf_origin(request: Request) -> None:
+        origin = request.headers.get("origin", "").strip()
+        if not origin:
+            return
+        parsed_origin = urlparse(origin)
+        host_hdr = (request.headers.get("host") or request.url.netloc).strip().lower()
+        if parsed_origin.netloc.lower() != host_hdr:
+            raise HTTPException(status_code=403, detail="Cross-origin request rejected")
+
+    def _check_rate_limit(request: Request) -> None:
+        limit = max(1, int(review_rate_limit))
+        client_ip = request.client.host if request.client else "unknown"
+        now = time.monotonic()
+        with rate_lock:
+            bucket = rate_buckets.setdefault(client_ip, deque())
+            while bucket and (now - bucket[0]) >= 60.0:
+                bucket.popleft()
+            if len(bucket) >= limit:
+                raise HTTPException(
+                    status_code=429,
+                    detail="Rate limit exceeded; retry in 60 seconds",
+                    headers={"Retry-After": "60"},
+                )
+            bucket.append(now)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            worker.shutdown(wait=False)
+
+    app = FastAPI(title="Code Review LLM Console", version="0.1.0", lifespan=lifespan)
+    app.state.worker = worker
     templates = Jinja2Templates(directory=str(_TEMPLATES_DIR))
     app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
@@ -156,6 +287,12 @@ def create_app(
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; style-src 'self'; "
+            "img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        )
         return response
 
     @app.get("/favicon.ico", include_in_schema=False)
@@ -167,6 +304,66 @@ def create_app(
         with _store_ctx() as store:
             store.conn.execute("SELECT 1").fetchone()
         return {"status": "ok", "db_ready": True}
+
+    @app.get("/api/status")
+    def api_status(request: Request) -> dict[str, Any]:
+        return {
+            "auth_required": bool(effective_api_token),
+            "authorized": _is_authorized(request),
+            "webhook_autorun": webhook_autorun,
+            "default_model": os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip() or "gemini-3.5-flash-lite",
+            "providers": {
+                "gemini": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+                "groq": bool(os.environ.get("GROQ_API_KEY", "").strip()),
+                "cerebras": bool(os.environ.get("CEREBRAS_API_KEY", "").strip()),
+                "openrouter": bool(os.environ.get("OPENROUTER_API_KEY", "").strip()),
+                "github_token": bool(os.environ.get("GITHUB_TOKEN", "").strip()),
+            },
+            "worker": worker.stats(),
+        }
+
+    @app.post("/auth/login")
+    def auth_login(request: Request, payload: AuthLoginRequest) -> JSONResponse:
+        _check_csrf_origin(request)
+        if not effective_api_token:
+            return JSONResponse({"authenticated": True, "auth_required": False})
+        if not hmac.compare_digest(payload.token.strip(), effective_api_token):
+            raise HTTPException(status_code=401, detail="Invalid operator token")
+        resp = JSONResponse({"authenticated": True, "auth_required": True})
+        resp.set_cookie(
+            key=_AUTH_COOKIE_NAME,
+            value=_auth_cookie_digest(effective_api_token),
+            httponly=True,
+            samesite="lax",
+            secure=request.url.scheme == "https",
+        )
+        return resp
+
+    @app.post("/auth/login-form")
+    def auth_login_form(
+        request: Request,
+        token: Annotated[str, Form(min_length=1, max_length=512)],
+    ) -> Response:
+        _check_csrf_origin(request)
+        if effective_api_token and not hmac.compare_digest(token.strip(), effective_api_token):
+            raise HTTPException(status_code=401, detail="Invalid operator token")
+        resp = RedirectResponse(url="/", status_code=303)
+        if effective_api_token:
+            resp.set_cookie(
+                key=_AUTH_COOKIE_NAME,
+                value=_auth_cookie_digest(effective_api_token),
+                httponly=True,
+                samesite="lax",
+                secure=request.url.scheme == "https",
+            )
+        return resp
+
+    @app.post("/auth/logout")
+    def auth_logout(request: Request) -> Response:
+        _check_csrf_origin(request)
+        resp = RedirectResponse(url="/", status_code=303)
+        resp.delete_cookie(_AUTH_COOKIE_NAME)
+        return resp
 
     @app.get("/", response_class=HTMLResponse)
     def runs_page(
@@ -201,6 +398,11 @@ def create_app(
                 "filters": {"mode": mode, "status": status, "repo": repo},
                 "modes": [m.value for m in ExecutionMode],
                 "statuses": [s.value for s in RunStatus],
+                "jobs": worker.list_jobs(limit=10),
+                "auth_required": bool(effective_api_token),
+                "authorized": _is_authorized(request),
+                "default_model": os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip()
+                or "gemini-3.5-flash-lite",
             },
         )
 
@@ -257,11 +459,58 @@ def create_app(
         detail["telemetry"] = _compute_telemetry(detail)
         return detail
 
+    @app.post("/api/reviews/github", status_code=202)
+    def api_trigger_github_review(
+        request: Request,
+        payload: LiveReviewRequest,
+    ) -> dict[str, Any]:
+        _check_csrf_origin(request)
+        _require_auth(request)
+        _check_rate_limit(request)
+        assert payload.repo_full_name is not None and payload.pr_number is not None
+        eff_model = (payload.model or "").strip() or None
+        if eff_model is None and payload.provider != "replay":
+            eff_model = os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip() or None
+        spec = ReviewJobSpec(
+            repo_full_name=payload.repo_full_name,
+            pr_number=payload.pr_number,
+            source="manual",
+            mode=payload.mode,
+            context_policy=payload.context_policy,
+            provider_spec=payload.provider,
+            model_name=eff_model,
+            allow_external_llm=payload.allow_external_llm,
+            publish=payload.publish,
+            atomic_review=payload.atomic_review,
+            allow_fork_prs=payload.allow_fork_prs,
+            requested_by="web-console",
+        )
+        try:
+            job = worker.enqueue(spec)
+        except WorkerQueueFullError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return job.to_dict()
+
+    @app.get("/api/jobs")
+    def api_list_jobs(limit: Annotated[int, Query(ge=1, le=100)] = 20) -> dict[str, Any]:
+        jobs = worker.list_jobs(limit=limit)
+        return {"jobs": jobs, "count": len(jobs)}
+
+    @app.get("/api/jobs/{job_id}")
+    def api_get_job(job_id: str) -> dict[str, Any]:
+        job = worker.get_job(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+        return job
+
     @app.post("/api/findings/{finding_id}/feedback", status_code=201)
     def api_submit_feedback(
+        request: Request,
         finding_id: int,
         payload: FeedbackCreateRequest,
     ) -> dict[str, Any]:
+        _check_csrf_origin(request)
+        _require_auth(request)
         cleaned_note = payload.reason_note.strip() if payload.reason_note else None
         with _store_ctx() as store:
             if not store.finding_exists(finding_id):
@@ -286,12 +535,15 @@ def create_app(
 
     @app.post("/runs/{run_id}/findings/{finding_id}/feedback")
     def form_submit_feedback(
+        request: Request,
         run_id: int,
         finding_id: int,
         feedback_label: Annotated[FeedbackLabel, Form()],
         reason_note: Annotated[str | None, Form(max_length=_MAX_REASON_NOTE_LEN)] = None,
         username: Annotated[str, Form(min_length=1, max_length=_MAX_USERNAME_LEN)] = "reviewer",
     ) -> Response:
+        _check_csrf_origin(request)
+        _require_auth(request)
         cleaned_note = reason_note.strip() if reason_note else None
         if feedback_label == FeedbackLabel.INVALID and not cleaned_note:
             raise HTTPException(
@@ -354,20 +606,67 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+        job_id: str | None = None
+        if (
+            webhook_autorun
+            and decision.accepted
+            and not decision.is_duplicate
+            and decision.pr_number is not None
+        ):
+            wh_provider = os.environ.get("CODE_REVIEW_LLM_PROVIDER", "auto").strip() or "auto"
+            wh_model = os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip() or None
+            wh_ext_raw = os.environ.get("CODE_REVIEW_LLM_ALLOW_EXTERNAL_LLM", "").strip().lower()
+            if wh_ext_raw in ("1", "true", "yes"):
+                wh_allow_ext = True
+            elif wh_ext_raw in ("0", "false", "no"):
+                wh_allow_ext = False
+            else:
+                wh_allow_ext = any(
+                    bool(os.environ.get(k, "").strip())
+                    for k in ("GEMINI_API_KEY", "GROQ_API_KEY", "CEREBRAS_API_KEY", "OPENROUTER_API_KEY")
+                )
+            wh_publish = os.environ.get("CODE_REVIEW_LLM_WEBHOOK_PUBLISH", "").strip().lower() in (
+                "1",
+                "true",
+                "yes",
+            )
+            try:
+                job = worker.enqueue(
+                    ReviewJobSpec(
+                        repo_full_name=decision.repo_full_name,
+                        pr_number=decision.pr_number,
+                        source="webhook",
+                        mode=ExecutionMode.D_HYBRID if wh_allow_ext else ExecutionMode.A_STATIC,
+                        context_policy=ContextPolicy.DIFF_AST_INTENT,
+                        provider_spec=wh_provider,
+                        model_name=wh_model,
+                        allow_external_llm=wh_allow_ext,
+                        publish=wh_publish,
+                        atomic_review=True,
+                        allow_fork_prs=allow_fork_prs,
+                        event_id=decision.event_id,
+                        head_sha=decision.head_sha,
+                        requested_by="github-webhook",
+                    )
+                )
+                job_id = job.job_id
+            except WorkerQueueFullError:
+                job_id = None
+
         status_code = 202 if decision.accepted and not decision.is_duplicate else 200
-        return JSONResponse(
-            status_code=status_code,
-            content={
-                "accepted": decision.accepted,
-                "is_duplicate": decision.is_duplicate,
-                "process_status": decision.process_status.value,
-                "event_id": decision.event_id,
-                "repo_full_name": decision.repo_full_name,
-                "pr_number": decision.pr_number,
-                "head_sha": decision.head_sha,
-                "delivery_uuid": decision.delivery_uuid,
-                "reason": decision.reason,
-            },
-        )
+        resp_body: dict[str, Any] = {
+            "accepted": decision.accepted,
+            "is_duplicate": decision.is_duplicate,
+            "process_status": decision.process_status.value,
+            "event_id": decision.event_id,
+            "repo_full_name": decision.repo_full_name,
+            "pr_number": decision.pr_number,
+            "head_sha": decision.head_sha,
+            "delivery_uuid": decision.delivery_uuid,
+            "reason": decision.reason,
+        }
+        if job_id is not None:
+            resp_body["job_id"] = job_id
+        return JSONResponse(status_code=status_code, content=resp_body)
 
     return app

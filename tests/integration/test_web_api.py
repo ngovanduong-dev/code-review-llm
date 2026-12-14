@@ -1,8 +1,11 @@
+import base64
 import hashlib
 import hmac
 import json
 from pathlib import Path
 
+import httpx
+import respx
 from fastapi.testclient import TestClient
 
 from code_review_llm.db import ReviewStore, init_schema, open_connection
@@ -24,7 +27,7 @@ from code_review_llm.domain import (
     Severity,
     SourceType,
 )
-from code_review_llm.ingest import ingest_snapshot_pair
+from code_review_llm.ingest import GitHubClient, GitHubConfig, ingest_snapshot_pair
 from code_review_llm.pipeline import ReviewOrchestrator, save_review_run
 from code_review_llm.web import create_app
 
@@ -339,3 +342,217 @@ def test_render_100_findings_report(tmp_path: Path) -> None:
     assert resp.status_code == 200
     assert "Grounded Findings" in resp.text
     assert "fn_99" in resp.text
+
+
+def test_csp_headers_and_no_inline_script_or_style(tmp_path: Path) -> None:
+    db_path = tmp_path / "csp.db"
+    run_id, _fid = _seed_sample_db(db_path)
+    app = create_app(db_path=db_path)
+    client = TestClient(app)
+
+    home = client.get("/")
+    assert home.status_code == 200
+    csp = home.headers.get("content-security-policy", "")
+    assert "script-src 'self'" in csp
+    assert "style-src 'self'" in csp
+    assert "unsafe-inline" not in csp
+    assert "style=" not in home.text
+
+    detail = client.get(f"/runs/{run_id}")
+    assert detail.status_code == 200
+    assert "<script>" not in detail.text
+    assert "style=" not in detail.text
+    assert "<progress" in detail.text
+
+    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/styles.css").status_code == 200
+
+
+@respx.mock
+def test_live_pr_review_worker_and_webhook_autorun(tmp_path: Path) -> None:
+    repo = "org/live"
+    base_sha = "1" * 40
+    head_sha = "2" * 40
+    b64_head = base64.b64encode(b"def f(x=[]):\n    return x\n").decode("ascii")
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/11").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "number": 11,
+                "title": "Live check",
+                "state": "open",
+                "base": {"sha": base_sha, "ref": "main", "repo": {"full_name": repo}},
+                "head": {"sha": head_sha, "ref": "feat", "repo": {"full_name": repo}},
+            },
+        )
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/compare/{base_sha}...{head_sha}").mock(
+        return_value=httpx.Response(200, json={"merge_base_commit": {"sha": base_sha}})
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/11/files", params={"per_page": "100"}).mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {
+                    "filename": "mod.py",
+                    "status": "added",
+                    "additions": 2,
+                    "deletions": 0,
+                    "patch": "@@ -0,0 +1,2 @@\n+def f(x=[]):\n+    return x",
+                }
+            ],
+        )
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/contents/mod.py", params={"ref": head_sha}).mock(
+        return_value=httpx.Response(200, json={"encoding": "base64", "content": b64_head})
+    )
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/.code-review-llm.yaml",
+        params={"ref": base_sha},
+    ).mock(return_value=httpx.Response(404))
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/.code-review-llm.yml",
+        params={"ref": base_sha},
+    ).mock(return_value=httpx.Response(404))
+
+    db_path = tmp_path / "live.db"
+    secret = "wh-live-secret"
+    app = create_app(
+        db_path=db_path,
+        webhook_secret=secret,
+        api_token="",
+        enable_webhook_worker=True,
+        github_client_factory=lambda: GitHubClient(GitHubConfig(token="tok-live")),
+    )
+    with TestClient(app) as client:
+        trig = client.post(
+            "/api/reviews/github",
+            json={
+                "pr_url": f"https://github.com/{repo}/pull/11",
+                "mode": "A_STATIC",
+                "allow_external_llm": False,
+            },
+        )
+        assert trig.status_code == 202
+        job_id = trig.json()["job_id"]
+        assert app.state.worker.wait_all(timeout=10.0)
+
+        job_resp = client.get(f"/api/jobs/{job_id}")
+        assert job_resp.status_code == 200
+        job_data = job_resp.json()
+        assert job_data["status"] == "COMPLETED"
+        assert job_data["run_id"] is not None
+        assert job_data["findings_count"] >= 1
+        assert client.get(f"/runs/{job_data['run_id']}").status_code == 200
+
+        wh_body = json.dumps(
+            {
+                "action": "opened",
+                "repository": {"full_name": repo, "html_url": f"https://github.com/{repo}"},
+                "pull_request": {
+                    "number": 11,
+                    "title": "Live webhook check",
+                    "state": "open",
+                    "head": {"ref": "feat", "sha": head_sha, "repo": {"full_name": repo}},
+                    "base": {"ref": "main"},
+                },
+            }
+        ).encode("utf-8")
+        wh_sig = "sha256=" + hmac.new(secret.encode("utf-8"), wh_body, hashlib.sha256).hexdigest()
+        wh_resp = client.post(
+            "/webhooks/github",
+            content=wh_body,
+            headers={
+                "X-Hub-Signature-256": wh_sig,
+                "X-GitHub-Event": "pull_request",
+                "X-GitHub-Delivery": "deliv-live-11",
+            },
+        )
+        assert wh_resp.status_code == 202
+        wh_job_id = wh_resp.json().get("job_id")
+        assert wh_job_id is not None
+        assert app.state.worker.wait_all(timeout=10.0)
+        assert client.get(f"/api/jobs/{wh_job_id}").json()["status"] == "COMPLETED"
+
+
+@respx.mock
+def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
+    respx.get("https://api.github.com/repos/org/r1/pulls/1").mock(return_value=httpx.Response(404))
+    respx.get("https://api.github.com/repos/org/r2/pulls/2").mock(return_value=httpx.Response(404))
+    db_path = tmp_path / "auth.db"
+    _run_id, fid = _seed_sample_db(db_path)
+    app = create_app(
+        db_path=db_path,
+        api_token="op-secret-42",
+        review_rate_limit=2,
+    )
+    with TestClient(app) as client:
+        st = client.get("/api/status").json()
+        assert st["auth_required"] is True
+        assert st["authorized"] is False
+
+        unauth_fb = client.post(
+            f"/api/findings/{fid}/feedback",
+            json={"feedback_label": "VALID"},
+        )
+        assert unauth_fb.status_code == 401
+
+        unauth_rev = client.post(
+            "/api/reviews/github",
+            json={
+                "repo_full_name": "org/demo",
+                "pr_number": 1,
+                "mode": "A_STATIC",
+                "allow_external_llm": False,
+            },
+        )
+        assert unauth_rev.status_code == 401
+
+        bad_origin = client.post(
+            f"/api/findings/{fid}/feedback",
+            headers={"Authorization": "Bearer op-secret-42", "Origin": "https://evil.example"},
+            json={"feedback_label": "VALID"},
+        )
+        assert bad_origin.status_code == 403
+
+        login = client.post("/auth/login", json={"token": "op-secret-42"})
+        assert login.status_code == 200
+        assert client.get("/api/status").json()["authorized"] is True
+
+        ok_fb = client.post(
+            f"/api/findings/{fid}/feedback",
+            json={"feedback_label": "VALID", "reason_note": "Cookie auth works"},
+        )
+        assert ok_fb.status_code == 201
+
+        r1 = client.post(
+            "/api/reviews/github",
+            json={
+                "repo_full_name": "org/r1",
+                "pr_number": 1,
+                "mode": "A_STATIC",
+                "allow_external_llm": False,
+            },
+        )
+        r2 = client.post(
+            "/api/reviews/github",
+            json={
+                "repo_full_name": "org/r2",
+                "pr_number": 2,
+                "mode": "A_STATIC",
+                "allow_external_llm": False,
+            },
+        )
+        r3 = client.post(
+            "/api/reviews/github",
+            json={
+                "repo_full_name": "org/r3",
+                "pr_number": 3,
+                "mode": "A_STATIC",
+                "allow_external_llm": False,
+            },
+        )
+        assert r1.status_code == 202
+        assert r2.status_code == 202
+        assert r3.status_code == 429
+        app.state.worker.wait_all(timeout=5.0)

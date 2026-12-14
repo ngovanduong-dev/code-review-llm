@@ -247,6 +247,24 @@ class GitHubClient:
             raise GitHubAPIError(resp.status_code, resp.text[:300])
         return dict(resp.json())
 
+    def list_pull_reviews(self, repo_full_name: str, pr_number: int) -> list[dict[str, Any]]:
+        return self._paginate(f"/repos/{repo_full_name}/pulls/{pr_number}/reviews", max_pages=10)
+
+    def create_pull_review(
+        self,
+        repo_full_name: str,
+        pr_number: int,
+        payload: dict[str, Any],
+    ) -> dict[str, Any]:
+        resp = self._request(
+            "POST",
+            f"/repos/{repo_full_name}/pulls/{pr_number}/reviews",
+            json_body=payload,
+        )
+        if resp.status_code >= 400:
+            raise GitHubAPIError(resp.status_code, resp.text[:300])
+        return dict(resp.json())
+
 
 def _validate_rel_path(path: str) -> None:
     if not path or "\x00" in path or ".." in Path(path).parts or os.path.isabs(path):
