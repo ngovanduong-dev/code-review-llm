@@ -849,6 +849,8 @@ def test_github_publisher_atomic_review_and_422_fallback(tmp_path: Path) -> None
     issue_list.mock(return_value=httpx.Response(200, json=[]))
     review_list = respx.get(f"https://api.github.com/repos/{repo}/pulls/8/comments")
     review_list.mock(return_value=httpx.Response(200, json=[]))
+    pulls_reviews_list = respx.get(f"https://api.github.com/repos/{repo}/pulls/8/reviews")
+    pulls_reviews_list.mock(return_value=httpx.Response(200, json=[]))
     review_post = respx.post(f"https://api.github.com/repos/{repo}/pulls/8/reviews").mock(
         return_value=httpx.Response(200, json={"id": 777})
     )
@@ -862,6 +864,30 @@ def test_github_publisher_atomic_review_and_422_fallback(tmp_path: Path) -> None
     assert "```suggestion" in sent_payload["comments"][0]["body"]
     assert "commit_id" not in sent_payload["comments"][0]
 
+    pulls_reviews_list.mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {"id": 777, "body": f"<!-- code-review-llm:marker:code-review-llm:summary:{repo}#8 -->\nold"}
+            ],
+        )
+    )
+    review_list.mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {"id": 778, "body": "<!-- code-review-llm:marker:code-review-llm:inline:fp-atomic-1 -->\nold"}
+            ],
+        )
+    )
+    pub1_repeat = publisher.publish_report(
+        saved, client, store=store, auto_publish_pr=True, atomic_review=True
+    )
+    assert review_post.call_count == 1
+    assert pub1_repeat.reconciled_count == 2
+    assert pub1_repeat.published_count == 0
+    assert pub1_repeat.summary_comment_id == "777"
+
     respx.post(f"https://api.github.com/repos/{repo}/pulls/9/reviews").mock(
         return_value=httpx.Response(422, json={"message": "Unprocessable line"})
     )
@@ -872,13 +898,24 @@ def test_github_publisher_atomic_review_and_422_fallback(tmp_path: Path) -> None
         )
     )
     respx.get(f"https://api.github.com/repos/{repo}/issues/9/comments").mock(
-        return_value=httpx.Response(200, json=[])
+        return_value=httpx.Response(
+            200,
+            json=[
+                {
+                    "id": 888,
+                    "body": f"<!-- code-review-llm:marker:code-review-llm:summary:{repo}#9 -->\nprior",
+                }
+            ],
+        )
     )
     respx.get(f"https://api.github.com/repos/{repo}/pulls/9/comments").mock(
         return_value=httpx.Response(200, json=[])
     )
-    fb_summary = respx.post(f"https://api.github.com/repos/{repo}/issues/9/comments").mock(
-        return_value=httpx.Response(201, json={"id": 888})
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/9/reviews").mock(
+        return_value=httpx.Response(200, json=[])
+    )
+    fb_summary_patch = respx.patch(f"https://api.github.com/repos/{repo}/issues/comments/888").mock(
+        return_value=httpx.Response(200, json={"id": 888})
     )
     fb_inline = respx.post(f"https://api.github.com/repos/{repo}/pulls/9/comments").mock(
         return_value=httpx.Response(201, json={"id": 889})
@@ -891,8 +928,10 @@ def test_github_publisher_atomic_review_and_422_fallback(tmp_path: Path) -> None
         ),
     )
     pub_fb = publisher.publish_report(saved_9, client, store=store, auto_publish_pr=True, atomic_review=True)
-    assert fb_summary.call_count == 1
+    assert fb_summary_patch.call_count == 1
     assert fb_inline.call_count == 1
-    assert pub_fb.published_count == 2
+    assert pub_fb.reconciled_count == 1
+    assert pub_fb.published_count == 1
+    assert pub_fb.summary_comment_id == "888"
     assert any("422" in w for w in pub_fb.warnings)
     conn.close()

@@ -480,16 +480,30 @@ def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
     respx.get("https://api.github.com/repos/org/r1/pulls/1").mock(return_value=httpx.Response(404))
     respx.get("https://api.github.com/repos/org/r2/pulls/2").mock(return_value=httpx.Response(404))
     db_path = tmp_path / "auth.db"
-    _run_id, fid = _seed_sample_db(db_path)
+    run_id, fid = _seed_sample_db(db_path)
     app = create_app(
         db_path=db_path,
         api_token="op-secret-42",
         review_rate_limit=2,
+        auth_rate_limit=5,
     )
     with TestClient(app) as client:
-        st = client.get("/api/status").json()
-        assert st["auth_required"] is True
-        assert st["authorized"] is False
+        assert client.get("/health").status_code == 200
+        assert client.get("/api/status").status_code == 401
+        assert client.get("/api/runs").status_code == 401
+        assert client.get(f"/api/runs/{run_id}").status_code == 401
+        assert client.get("/api/jobs").status_code == 401
+        assert client.get("/api/jobs/missing").status_code == 401
+
+        detail_unauth = client.get(f"/runs/{run_id}", follow_redirects=False)
+        assert detail_unauth.status_code == 303
+        assert detail_unauth.headers["location"] == "/"
+
+        home_unauth = client.get("/")
+        assert home_unauth.status_code == 200
+        assert 'action="/auth/login-form"' in home_unauth.text
+        assert "org/web-demo" not in home_unauth.text
+        assert 'id="live-review-form"' not in home_unauth.text
 
         unauth_fb = client.post(
             f"/api/findings/{fid}/feedback",
@@ -515,9 +529,48 @@ def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
         )
         assert bad_origin.status_code == 403
 
-        login = client.post("/auth/login", json={"token": "op-secret-42"})
+        null_cross = client.post(
+            "/auth/login-form",
+            headers={"Origin": "null", "Sec-Fetch-Site": "cross-site"},
+            data={"token": "op-secret-42"},
+        )
+        assert null_cross.status_code == 403
+
+        null_same = client.post(
+            "/auth/login-form",
+            headers={"Origin": "null", "Sec-Fetch-Site": "same-origin"},
+            data={"token": "op-secret-42"},
+            follow_redirects=False,
+        )
+        assert null_same.status_code == 303
+        client.cookies.clear()
+
+        https_login = client.post(
+            "/auth/login",
+            json={"token": "op-secret-42"},
+            headers={"X-Forwarded-Proto": "https", "X-Forwarded-For": "203.0.113.10"},
+        )
+        assert https_login.status_code == 200
+        set_cookie = https_login.headers.get("set-cookie", "")
+        assert "Secure" in set_cookie
+        assert "Max-Age=28800" in set_cookie
+
+        login = client.post(
+            "/auth/login",
+            json={"token": "op-secret-42"},
+            headers={"X-Forwarded-For": "203.0.113.11"},
+        )
         assert login.status_code == 200
-        assert client.get("/api/status").json()["authorized"] is True
+        assert "Max-Age=28800" in login.headers.get("set-cookie", "")
+
+        st = client.get("/api/status").json()
+        assert st["auth_required"] is True
+        assert st["authorized"] is True
+        assert client.get("/api/runs").status_code == 200
+        assert client.get(f"/api/runs/{run_id}").status_code == 200
+        assert client.get("/api/jobs").status_code == 200
+        assert client.get(f"/runs/{run_id}").status_code == 200
+        assert "org/web-demo" in client.get("/").text
 
         ok_fb = client.post(
             f"/api/findings/{fid}/feedback",
@@ -527,6 +580,7 @@ def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
 
         r1 = client.post(
             "/api/reviews/github",
+            headers={"X-Forwarded-For": "198.51.100.1"},
             json={
                 "repo_full_name": "org/r1",
                 "pr_number": 1,
@@ -536,6 +590,7 @@ def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
         )
         r2 = client.post(
             "/api/reviews/github",
+            headers={"X-Forwarded-For": "198.51.100.1"},
             json={
                 "repo_full_name": "org/r2",
                 "pr_number": 2,
@@ -545,6 +600,7 @@ def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
         )
         r3 = client.post(
             "/api/reviews/github",
+            headers={"X-Forwarded-For": "198.51.100.1"},
             json={
                 "repo_full_name": "org/r3",
                 "pr_number": 3,
@@ -555,4 +611,208 @@ def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
         assert r1.status_code == 202
         assert r2.status_code == 202
         assert r3.status_code == 429
+
+        other_ip = client.post(
+            "/api/reviews/github",
+            headers={"X-Forwarded-For": "198.51.100.2"},
+            json={
+                "repo_full_name": "org/r1",
+                "pr_number": 1,
+                "mode": "A_STATIC",
+                "allow_external_llm": False,
+            },
+        )
+        assert other_ip.status_code == 202
         app.state.worker.wait_all(timeout=5.0)
+
+
+@respx.mock
+def test_fork_clamp_allowed_repos_rate_limits_and_single_ingest(tmp_path: Path) -> None:
+    repo = "org/allowed"
+    fork_repo = "stranger/allowed"
+    base_sha = "1" * 40
+    head_sha = "2" * 40
+    b64_cfg = base64.b64encode(b"exclude_globs:\n  - 'generated/*'\n").decode("ascii")
+    b64_head = base64.b64encode(b"def ok(x=None):\n    return x\n").decode("ascii")
+
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/7").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "number": 7,
+                "title": "Single ingest check",
+                "state": "open",
+                "base": {"sha": base_sha, "ref": "main", "repo": {"full_name": repo}},
+                "head": {"sha": head_sha, "ref": "feat", "repo": {"full_name": repo}},
+            },
+        )
+    )
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/.code-review-llm.yaml",
+        params={"ref": base_sha},
+    ).mock(return_value=httpx.Response(200, json={"encoding": "base64", "content": b64_cfg}))
+    respx.get(f"https://api.github.com/repos/{repo}/compare/{base_sha}...{head_sha}").mock(
+        return_value=httpx.Response(200, json={"merge_base_commit": {"sha": base_sha}})
+    )
+    files_route = respx.get(f"https://api.github.com/repos/{repo}/pulls/7/files", params={"per_page": "100"})
+    files_route.mock(
+        return_value=httpx.Response(
+            200,
+            json=[
+                {
+                    "filename": "generated/auto.py",
+                    "status": "added",
+                    "additions": 2,
+                    "deletions": 0,
+                    "patch": "@@ -0,0 +1,2 @@\n+def bad(x=[]):\n+    return x",
+                },
+                {
+                    "filename": "app.py",
+                    "status": "added",
+                    "additions": 2,
+                    "deletions": 0,
+                    "patch": "@@ -0,0 +1,2 @@\n+def ok(x=None):\n+    return x",
+                },
+            ],
+        )
+    )
+    respx.get(f"https://api.github.com/repos/{repo}/contents/app.py", params={"ref": head_sha}).mock(
+        return_value=httpx.Response(200, json={"encoding": "base64", "content": b64_head})
+    )
+
+    respx.get(f"https://api.github.com/repos/{repo}/pulls/8").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "number": 8,
+                "title": "Fork PR",
+                "state": "open",
+                "base": {"sha": "3" * 40, "ref": "main", "repo": {"full_name": repo}},
+                "head": {"sha": head_sha, "ref": "feat", "repo": {"full_name": fork_repo}},
+            },
+        )
+    )
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/.code-review-llm.yaml",
+        params={"ref": "3" * 40},
+    ).mock(return_value=httpx.Response(404))
+    respx.get(
+        f"https://api.github.com/repos/{repo}/contents/.code-review-llm.yml",
+        params={"ref": "3" * 40},
+    ).mock(return_value=httpx.Response(404))
+
+    db_path = tmp_path / "hardening.db"
+    secret = "wh-secret-99"
+    app = create_app(
+        db_path=db_path,
+        webhook_secret=secret,
+        allow_fork_prs=False,
+        api_token="tok-hard-99",
+        auth_rate_limit=2,
+        webhook_rate_limit=2,
+        allowed_repos=[repo],
+        github_client_factory=lambda: GitHubClient(GitHubConfig(token="tok-gh")),
+    )
+    with TestClient(app) as client:
+        for idx in range(3):
+            bad_login = client.post(
+                "/auth/login",
+                headers={"X-Forwarded-For": "203.0.113.50"},
+                json={"token": "wrong"},
+            )
+            assert bad_login.status_code == (401 if idx < 2 else 429)
+
+        auth_hdr = {"Authorization": "Bearer tok-hard-99"}
+        denied_repo = client.post(
+            "/api/reviews/github",
+            headers=auth_hdr,
+            json={
+                "repo_full_name": "org/forbidden",
+                "pr_number": 1,
+                "mode": "A_STATIC",
+                "allow_external_llm": False,
+            },
+        )
+        assert denied_repo.status_code == 403
+
+        single_ingest = client.post(
+            "/api/reviews/github",
+            headers=auth_hdr,
+            json={
+                "repo_full_name": repo,
+                "pr_number": 7,
+                "mode": "A_STATIC",
+                "allow_external_llm": False,
+            },
+        )
+        assert single_ingest.status_code == 202
+        assert app.state.worker.wait_all(timeout=5.0)
+        assert files_route.call_count == 1
+        j_single = client.get(f"/api/jobs/{single_ingest.json()['job_id']}", headers=auth_hdr).json()
+        assert j_single["status"] == "COMPLETED"
+        assert j_single["findings_count"] == 0
+
+        fork_attempt = client.post(
+            "/api/reviews/github",
+            headers=auth_hdr,
+            json={
+                "repo_full_name": repo,
+                "pr_number": 8,
+                "mode": "A_STATIC",
+                "allow_external_llm": False,
+                "allow_fork_prs": True,
+            },
+        )
+        assert fork_attempt.status_code == 202
+        assert app.state.worker.wait_all(timeout=5.0)
+        j_fork = client.get(f"/api/jobs/{fork_attempt.json()['job_id']}", headers=auth_hdr).json()
+        assert j_fork["status"] == "FAILED"
+        assert "Fork PR" in (j_fork["error_detail"] or "")
+
+        wh_bad_repo = json.dumps(
+            {
+                "action": "opened",
+                "repository": {"full_name": "org/forbidden", "html_url": "https://github.com/org/forbidden"},
+                "pull_request": {
+                    "number": 1,
+                    "title": "Blocked repo",
+                    "state": "open",
+                    "head": {"ref": "f", "sha": head_sha, "repo": {"full_name": "org/forbidden"}},
+                    "base": {"ref": "main"},
+                },
+            }
+        ).encode("utf-8")
+        wh_sig = "sha256=" + hmac.new(secret.encode("utf-8"), wh_bad_repo, hashlib.sha256).hexdigest()
+        wh1 = client.post(
+            "/webhooks/github",
+            content=wh_bad_repo,
+            headers={
+                "X-Forwarded-For": "198.51.100.77",
+                "X-Hub-Signature-256": wh_sig,
+                "X-GitHub-Event": "pull_request",
+                "X-GitHub-Delivery": "deliv-blocked-1",
+            },
+        )
+        assert wh1.status_code == 403
+        wh2 = client.post(
+            "/webhooks/github",
+            content=wh_bad_repo,
+            headers={
+                "X-Forwarded-For": "198.51.100.77",
+                "X-Hub-Signature-256": wh_sig,
+                "X-GitHub-Event": "pull_request",
+                "X-GitHub-Delivery": "deliv-blocked-2",
+            },
+        )
+        assert wh2.status_code == 403
+        wh3 = client.post(
+            "/webhooks/github",
+            content=wh_bad_repo,
+            headers={
+                "X-Forwarded-For": "198.51.100.77",
+                "X-Hub-Signature-256": wh_sig,
+                "X-GitHub-Event": "pull_request",
+                "X-GitHub-Delivery": "deliv-blocked-3",
+            },
+        )
+        assert wh3.status_code == 429
