@@ -22,7 +22,14 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from code_review_llm.config_paths import load_dotenv_if_present
 from code_review_llm.db import ReviewStore, init_schema, open_connection
-from code_review_llm.domain import Category, ContextPolicy, ExecutionMode, FeedbackLabel, RunStatus
+from code_review_llm.domain import (
+    Category,
+    ContextPolicy,
+    ExecutionMode,
+    FeedbackLabel,
+    RunStatus,
+    WebhookProcessStatus,
+)
 from code_review_llm.ingest import GitHubClient, WebhookAuthError, process_github_webhook
 from code_review_llm.llm import LLMProvider
 from code_review_llm.reporters.redactor import redact_run_detail_dict, redact_text
@@ -39,6 +46,7 @@ _PR_URL_RE = re.compile(r"^https?://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+
 _REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _VALID_PROVIDERS = frozenset({"auto", "replay", "gemini", "groq", "cerebras", "openrouter"})
 _AUTH_COOKIE_NAME = "crl_auth"
+_AUTH_COOKIE_MAX_AGE = 28800
 
 
 class FeedbackCreateRequest(BaseModel):
@@ -167,6 +175,23 @@ def _auth_cookie_digest(secret: str) -> str:
     return hmac.new(secret.encode("utf-8"), b"crl-session-v1", hashlib.sha256).hexdigest()
 
 
+def _is_https_request(request: Request) -> bool:
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    if forwarded_proto:
+        return forwarded_proto == "https"
+    return request.url.scheme == "https"
+
+
+def _extract_client_ip(request: Request) -> str:
+    forwarded_for = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if forwarded_for:
+        return forwarded_for
+    real_ip = request.headers.get("x-real-ip", "").strip()
+    if real_ip:
+        return real_ip
+    return request.client.host if request.client else "unknown"
+
+
 def create_app(
     db_path: Path | str = "code_review_llm.db",
     webhook_secret: str | None = None,
@@ -174,6 +199,9 @@ def create_app(
     api_token: str | None = None,
     enable_webhook_worker: bool | None = None,
     review_rate_limit: int = 10,
+    auth_rate_limit: int = 10,
+    webhook_rate_limit: int = 60,
+    allowed_repos: list[str] | set[str] | None = None,
     github_client_factory: Callable[[], GitHubClient] | None = None,
     provider_factory: Callable[[str], LLMProvider | None] | None = None,
 ) -> FastAPI:
@@ -193,6 +221,11 @@ def create_app(
         if enable_webhook_worker is not None
         else os.environ.get("CODE_REVIEW_LLM_WEBHOOK_AUTORUN", "").strip().lower() in ("1", "true", "yes")
     )
+    if allowed_repos is not None:
+        effective_allowed_repos = frozenset(r.strip().lower() for r in allowed_repos if r.strip())
+    else:
+        raw_allowed = os.environ.get("CODE_REVIEW_LLM_ALLOWED_REPOS", "")
+        effective_allowed_repos = frozenset(r.strip().lower() for r in raw_allowed.split(",") if r.strip())
 
     if is_memory:
         shared_conn = open_connection(":memory:")
@@ -223,7 +256,15 @@ def create_app(
         provider_factory=provider_factory,
     )
     rate_lock = threading.Lock()
-    rate_buckets: dict[str, deque[float]] = {}
+    rate_buckets: dict[tuple[str, str], deque[float]] = {}
+    last_rate_prune = [time.monotonic()]
+
+    def _is_repo_allowed(repo_full_name: str | None) -> bool:
+        if not effective_allowed_repos:
+            return True
+        if not repo_full_name:
+            return False
+        return repo_full_name.strip().lower() in effective_allowed_repos
 
     def _is_authorized(request: Request) -> bool:
         if not effective_api_token:
@@ -242,20 +283,42 @@ def create_app(
             raise HTTPException(status_code=401, detail="Operator authentication required")
 
     def _check_csrf_origin(request: Request) -> None:
+        sec_fetch = request.headers.get("sec-fetch-site", "").strip().lower()
         origin = request.headers.get("origin", "").strip()
         if not origin:
+            if sec_fetch == "cross-site":
+                raise HTTPException(status_code=403, detail="Cross-origin request rejected")
             return
+        if origin.lower() == "null":
+            if sec_fetch == "same-origin":
+                return
+            raise HTTPException(status_code=403, detail="Cross-origin request rejected")
         parsed_origin = urlparse(origin)
         host_hdr = (request.headers.get("host") or request.url.netloc).strip().lower()
         if parsed_origin.netloc.lower() != host_hdr:
             raise HTTPException(status_code=403, detail="Cross-origin request rejected")
 
-    def _check_rate_limit(request: Request) -> None:
-        limit = max(1, int(review_rate_limit))
-        client_ip = request.client.host if request.client else "unknown"
+    def _check_rate_limit(
+        request: Request,
+        scope: str = "review",
+        limit_val: int | None = None,
+    ) -> None:
+        limit = max(1, int(review_rate_limit if limit_val is None else limit_val))
+        client_ip = _extract_client_ip(request)
+        key = (scope, client_ip)
         now = time.monotonic()
         with rate_lock:
-            bucket = rate_buckets.setdefault(client_ip, deque())
+            if (now - last_rate_prune[0]) >= 60.0 or len(rate_buckets) > 256:
+                stale_keys: list[tuple[str, str]] = []
+                for k, q in rate_buckets.items():
+                    while q and (now - q[0]) >= 60.0:
+                        q.popleft()
+                    if not q:
+                        stale_keys.append(k)
+                for k in stale_keys:
+                    del rate_buckets[k]
+                last_rate_prune[0] = now
+            bucket = rate_buckets.setdefault(key, deque())
             while bucket and (now - bucket[0]) >= 60.0:
                 bucket.popleft()
             if len(bucket) >= limit:
@@ -286,7 +349,7 @@ def create_app(
         response: Response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         response.headers.setdefault(
             "Content-Security-Policy",
@@ -307,6 +370,7 @@ def create_app(
 
     @app.get("/api/status")
     def api_status(request: Request) -> dict[str, Any]:
+        _require_auth(request)
         return {
             "auth_required": bool(effective_api_token),
             "authorized": _is_authorized(request),
@@ -325,6 +389,7 @@ def create_app(
     @app.post("/auth/login")
     def auth_login(request: Request, payload: AuthLoginRequest) -> JSONResponse:
         _check_csrf_origin(request)
+        _check_rate_limit(request, scope="auth", limit_val=auth_rate_limit)
         if not effective_api_token:
             return JSONResponse({"authenticated": True, "auth_required": False})
         if not hmac.compare_digest(payload.token.strip(), effective_api_token):
@@ -335,7 +400,8 @@ def create_app(
             value=_auth_cookie_digest(effective_api_token),
             httponly=True,
             samesite="lax",
-            secure=request.url.scheme == "https",
+            secure=_is_https_request(request),
+            max_age=_AUTH_COOKIE_MAX_AGE,
         )
         return resp
 
@@ -345,6 +411,7 @@ def create_app(
         token: Annotated[str, Form(min_length=1, max_length=512)],
     ) -> Response:
         _check_csrf_origin(request)
+        _check_rate_limit(request, scope="auth", limit_val=auth_rate_limit)
         if effective_api_token and not hmac.compare_digest(token.strip(), effective_api_token):
             raise HTTPException(status_code=401, detail="Invalid operator token")
         resp = RedirectResponse(url="/", status_code=303)
@@ -354,7 +421,8 @@ def create_app(
                 value=_auth_cookie_digest(effective_api_token),
                 httponly=True,
                 samesite="lax",
-                secure=request.url.scheme == "https",
+                secure=_is_https_request(request),
+                max_age=_AUTH_COOKIE_MAX_AGE,
             )
         return resp
 
@@ -373,6 +441,22 @@ def create_app(
         repo: str = "",
         limit: Annotated[int, Query(ge=1, le=200)] = 50,
     ) -> Response:
+        if effective_api_token and not _is_authorized(request):
+            return templates.TemplateResponse(
+                request=request,
+                name="runs.html",
+                context={
+                    "runs": [],
+                    "summary": None,
+                    "filters": {"mode": "", "status": "", "repo": ""},
+                    "modes": [],
+                    "statuses": [],
+                    "jobs": [],
+                    "auth_required": True,
+                    "authorized": False,
+                    "default_model": "",
+                },
+            )
         with _store_ctx() as store:
             runs = [
                 _sanitize_run_summary(r)
@@ -408,6 +492,8 @@ def create_app(
 
     @app.get("/runs/{run_id}", response_class=HTMLResponse)
     def run_detail_page(request: Request, run_id: int) -> Response:
+        if effective_api_token and not _is_authorized(request):
+            return RedirectResponse(url="/", status_code=303)
         with _store_ctx() as store:
             raw = store.get_run_detail(run_id)
         if raw is None:
@@ -435,11 +521,13 @@ def create_app(
 
     @app.get("/api/runs")
     def api_list_runs(
+        request: Request,
         limit: Annotated[int, Query(ge=1, le=200)] = 50,
         mode: str | None = None,
         status: str | None = None,
         repo: str | None = None,
     ) -> dict[str, Any]:
+        _require_auth(request)
         with _store_ctx() as store:
             runs = [
                 _sanitize_run_summary(r)
@@ -448,7 +536,8 @@ def create_app(
         return {"runs": runs, "count": len(runs)}
 
     @app.get("/api/runs/{run_id}")
-    def api_get_run(run_id: int) -> dict[str, Any]:
+    def api_get_run(request: Request, run_id: int) -> dict[str, Any]:
+        _require_auth(request)
         with _store_ctx() as store:
             raw = store.get_run_detail(run_id)
         if raw is None:
@@ -466,8 +555,10 @@ def create_app(
     ) -> dict[str, Any]:
         _check_csrf_origin(request)
         _require_auth(request)
-        _check_rate_limit(request)
+        _check_rate_limit(request, scope="review", limit_val=review_rate_limit)
         assert payload.repo_full_name is not None and payload.pr_number is not None
+        if not _is_repo_allowed(payload.repo_full_name):
+            raise HTTPException(status_code=403, detail="Repository not allowed")
         eff_model = (payload.model or "").strip() or None
         if eff_model is None and payload.provider != "replay":
             eff_model = os.environ.get("CODE_REVIEW_LLM_MODEL", "").strip() or None
@@ -482,7 +573,7 @@ def create_app(
             allow_external_llm=payload.allow_external_llm,
             publish=payload.publish,
             atomic_review=payload.atomic_review,
-            allow_fork_prs=payload.allow_fork_prs,
+            allow_fork_prs=allow_fork_prs and payload.allow_fork_prs,
             requested_by="web-console",
         )
         try:
@@ -492,12 +583,14 @@ def create_app(
         return job.to_dict()
 
     @app.get("/api/jobs")
-    def api_list_jobs(limit: Annotated[int, Query(ge=1, le=100)] = 20) -> dict[str, Any]:
+    def api_list_jobs(request: Request, limit: Annotated[int, Query(ge=1, le=100)] = 20) -> dict[str, Any]:
+        _require_auth(request)
         jobs = worker.list_jobs(limit=limit)
         return {"jobs": jobs, "count": len(jobs)}
 
     @app.get("/api/jobs/{job_id}")
-    def api_get_job(job_id: str) -> dict[str, Any]:
+    def api_get_job(request: Request, job_id: str) -> dict[str, Any]:
+        _require_auth(request)
         job = worker.get_job(job_id)
         if job is None:
             raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
@@ -566,6 +659,7 @@ def create_app(
 
     @app.post("/webhooks/github")
     async def github_webhook(request: Request) -> JSONResponse:
+        _check_rate_limit(request, scope="webhook", limit_val=webhook_rate_limit)
         secret = (
             webhook_secret
             if webhook_secret is not None
@@ -605,6 +699,29 @@ def create_app(
             raise HTTPException(status_code=401, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        if decision.repo_full_name and not _is_repo_allowed(decision.repo_full_name):
+            if decision.event_id is not None:
+                with _store_ctx() as store:
+                    store.conn.execute(
+                        "UPDATE WebhookEvent SET process_status = ?, status_note = ? WHERE event_id = ?",
+                        (WebhookProcessStatus.IGNORED.value, "Repository not allowed", decision.event_id),
+                    )
+                    store.conn.commit()
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "accepted": False,
+                    "is_duplicate": decision.is_duplicate,
+                    "process_status": WebhookProcessStatus.IGNORED.value,
+                    "event_id": decision.event_id,
+                    "repo_full_name": decision.repo_full_name,
+                    "pr_number": decision.pr_number,
+                    "head_sha": decision.head_sha,
+                    "delivery_uuid": decision.delivery_uuid,
+                    "reason": "Repository not allowed",
+                },
+            )
 
         job_id: str | None = None
         if (

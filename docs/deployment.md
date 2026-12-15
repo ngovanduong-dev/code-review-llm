@@ -14,10 +14,11 @@ Copy `.env.example` to `.env` for local usage or set secrets directly in your ho
 | `CODE_REVIEW_LLM_PROVIDER` | No | `auto` | Provider chain (`auto`, `gemini`, `groq`, `cerebras`, `openrouter`, `replay`) |
 | `CODE_REVIEW_LLM_MODEL` | No | `gemini-3.5-flash-lite` | Default model ID when `--model` is omitted |
 | `CODE_REVIEW_LLM_WEBHOOK_SECRET` | Yes (for `/webhooks/github`) | `""` | GitHub webhook HMAC-SHA256 secret |
-| `CODE_REVIEW_LLM_API_TOKEN` | Recommended in production | `""` | Bearer/cookie operator token protecting mutating Web/API routes |
+| `CODE_REVIEW_LLM_API_TOKEN` | Recommended in production | `""` | Bearer/cookie operator token protecting Web/API read and mutating routes |
 | `CODE_REVIEW_LLM_WEBHOOK_AUTORUN` | No | `true` (Docker) | Enqueue background PR reviews on accepted webhooks |
 | `CODE_REVIEW_LLM_ALLOW_EXTERNAL_LLM` | No | `true` when key present | Allow background webhook jobs to call external LLMs |
 | `CODE_REVIEW_LLM_WEBHOOK_PUBLISH` | No | `false` | Auto-publish webhook review comments to GitHub PRs |
+| `CODE_REVIEW_LLM_ALLOWED_REPOS` | No | `""` | Comma-separated `owner/repo` allowlist for web triggers and webhooks |
 | `CODE_REVIEW_LLM_DB_PATH` | No | `/data/code_review_llm.db` | SQLite WAL database path |
 
 ## Local Docker Compose
@@ -65,7 +66,8 @@ atomic_review: true
 
 ## Security Checklist
 
-- Always set `CODE_REVIEW_LLM_API_TOKEN` when exposing the Web Console on a public URL (`POST /api/reviews/github`, `POST /api/findings/*/feedback`, and `/auth/login`).
+- Always set `CODE_REVIEW_LLM_API_TOKEN` when exposing the Web Console on a public URL (protects UI/API read routes, `POST /api/reviews/github`, `POST /api/findings/*/feedback`, and `/auth/login`).
+- Optionally set `CODE_REVIEW_LLM_ALLOWED_REPOS` to restrict live PR triggers and webhooks to approved repositories.
 - Always configure `CODE_REVIEW_LLM_WEBHOOK_SECRET`; unsigned payloads receive `401` and missing secret returns `503`.
 - Keep `allow_fork_prs=False` unless reviewing trusted forks in isolated environments.
 - Rotate any API keys pasted into chat logs or CI transcripts before final handoff.

@@ -184,20 +184,21 @@ class ReviewWorker:
                 allow_external_llm=spec.allow_external_llm,
                 auto_publish_pr=spec.publish,
             )
-            ingest, meta = ingest_github_pr(
-                spec.repo_full_name,
-                spec.pr_number,
-                client=gh_client,
-                policy=base_policy,
-                allow_fork_prs=spec.allow_fork_prs,
-            )
             disabled_rules: set[str] = set()
             severity_overrides: dict[str, Severity] = {}
             eff_verify = True
             eff_atomic = spec.atomic_review
             eff_policy = base_policy
             if spec.load_repo_config:
-                repo_cfg, _cfg_warn = load_github_repo_config(gh_client, spec.repo_full_name, meta.base_sha)
+                repo_cfg = None
+                try:
+                    pr_meta_raw = gh_client.get_pull_request(spec.repo_full_name, spec.pr_number)
+                    base_ref_sha = str(((pr_meta_raw.get("base") or {}).get("sha")) or "HEAD")
+                    repo_cfg, _cfg_warn = load_github_repo_config(
+                        gh_client, spec.repo_full_name, base_ref_sha
+                    )
+                except Exception:
+                    repo_cfg = None
                 eff_policy, disabled_rules, severity_overrides = apply_repo_config(base_policy, repo_cfg)
                 if repo_cfg is not None:
                     if repo_cfg.enable_verification is not None:
@@ -205,14 +206,13 @@ class ReviewWorker:
                     if repo_cfg.atomic_review is not None:
                         eff_atomic = repo_cfg.atomic_review
 
-            if eff_policy.exclude_globs != base_policy.exclude_globs:
-                ingest, meta = ingest_github_pr(
-                    spec.repo_full_name,
-                    spec.pr_number,
-                    client=gh_client,
-                    policy=eff_policy,
-                    allow_fork_prs=spec.allow_fork_prs,
-                )
+            ingest, meta = ingest_github_pr(
+                spec.repo_full_name,
+                spec.pr_number,
+                client=gh_client,
+                policy=eff_policy,
+                allow_fork_prs=spec.allow_fork_prs,
+            )
 
             llm_provider = (
                 None if spec.mode == ExecutionMode.A_STATIC else self._provider_factory(spec.provider_spec)

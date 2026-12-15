@@ -472,6 +472,13 @@ def serve_cmd(
             help="Automatically execute reviews asynchronously when webhooks arrive",
         ),
     ] = None,
+    allowed_repos: Annotated[
+        str | None,
+        typer.Option(
+            "--allowed-repos",
+            help="Comma-separated owner/repo allowlist for GitHub reviews and webhooks",
+        ),
+    ] = None,
 ) -> None:
     import uvicorn
 
@@ -479,11 +486,15 @@ def serve_cmd(
 
     load_dotenv_if_present()
 
+    parsed_allowed = (
+        [r.strip() for r in allowed_repos.split(",") if r.strip()] if allowed_repos is not None else None
+    )
     web_app = create_app(
         db_path=db,
         webhook_secret=webhook_secret,
         allow_fork_prs=allow_fork_prs,
         api_token=api_token,
         enable_webhook_worker=webhook_autorun,
+        allowed_repos=parsed_allowed,
     )
-    uvicorn.run(web_app, host=host, port=port)
+    uvicorn.run(web_app, host=host, port=port, proxy_headers=True, forwarded_allow_ips="*")

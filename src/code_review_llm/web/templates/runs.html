@@ -9,25 +9,6 @@
   </div>
 </section>
 
-<section class="kpi-strip" aria-label="Run summary metrics">
-  <div class="kpi-cell">
-    <span class="kpi-label">Recorded Runs</span>
-    <span class="kpi-value num">{{ summary.total_runs }}</span>
-  </div>
-  <div class="kpi-cell">
-    <span class="kpi-label">Completed</span>
-    <span class="kpi-value num">{{ summary.completed_runs }}</span>
-  </div>
-  <div class="kpi-cell">
-    <span class="kpi-label">Total Findings</span>
-    <span class="kpi-value num">{{ summary.total_findings }}</span>
-  </div>
-  <div class="kpi-cell">
-    <span class="kpi-label">Stale PR Heads</span>
-    <span class="kpi-value num">{{ summary.stale_runs }}</span>
-  </div>
-</section>
-
 {% if auth_required %}
 <section class="panel auth-panel" aria-label="Operator authentication">
   {% if authorized %}
@@ -50,6 +31,26 @@
   {% endif %}
 </section>
 {% endif %}
+
+{% if not auth_required or authorized %}
+<section class="kpi-strip" aria-label="Run summary metrics">
+  <div class="kpi-cell">
+    <span class="kpi-label">Recorded Runs</span>
+    <span class="kpi-value num">{{ summary.total_runs }}</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">Completed</span>
+    <span class="kpi-value num">{{ summary.completed_runs }}</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">Total Findings</span>
+    <span class="kpi-value num">{{ summary.total_findings }}</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">Stale PR Heads</span>
+    <span class="kpi-value num">{{ summary.stale_runs }}</span>
+  </div>
+</section>
 
 <section class="panel" aria-labelledby="heading-live-review">
   <div class="panel-head">
@@ -253,4 +254,5 @@
   </div>
   {% endif %}
 </section>
+{% endif %}
 {% endblock %}

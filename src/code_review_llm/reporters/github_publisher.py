@@ -184,6 +184,9 @@ class GitHubPublisher:
         try:
             summary_markers = _index_markers(client.list_issue_comments(repo_full_name, pr_number))
             inline_markers = _index_markers(client.list_review_comments(repo_full_name, pr_number))
+            pull_review_markers = (
+                _index_markers(client.list_pull_reviews(repo_full_name, pr_number)) if atomic_review else {}
+            )
         except (GitHubAPIError, httpx.HTTPError) as exc:
             return PublishResult(
                 needs_reconciliation_count=1,
@@ -192,6 +195,7 @@ class GitHubPublisher:
 
         result = PublishResult()
         summary_body = render_markdown_report(report, redact=True, marker_key=summary_marker)
+        summary_handled = False
 
         if atomic_review:
             pending_inline: list[tuple[ReviewFinding, int | None, str, dict[str, Any]]] = []
@@ -215,8 +219,10 @@ class GitHubPublisher:
                     continue
                 pending_inline.append((fnd, fid, inline_marker, _build_inline_payload(fnd, inline_marker)))
 
-            has_summary = summary_marker in summary_markers
-            if has_summary:
+            has_issue_summary = summary_marker in summary_markers
+            has_review_summary = summary_marker in pull_review_markers
+            has_summary = has_issue_summary or has_review_summary
+            if has_issue_summary:
                 try:
                     cid = summary_markers[summary_marker]
                     upd = client.update_issue_comment(repo_full_name, cid, summary_body)
@@ -224,6 +230,7 @@ class GitHubPublisher:
                     record_pub(None, CommentScope.PR_SUMMARY, summary_marker, PublishStatus.PUBLISHED, ext_id)
                     result.summary_comment_id = ext_id
                     result.reconciled_count += 1
+                    summary_handled = True
                 except (httpx.TimeoutException, httpx.HTTPError) as exc:
                     result.needs_reconciliation_count += 1
                     result.warnings.append(f"Summary comment update error: {exc}")
@@ -250,6 +257,19 @@ class GitHubPublisher:
                         retry_inc=1 if exc.retryable else 0,
                         detail=str(exc),
                     )
+            elif has_review_summary:
+                ext_id = pull_review_markers[summary_marker]
+                record_pub(
+                    None,
+                    CommentScope.PR_SUMMARY,
+                    summary_marker,
+                    PublishStatus.PUBLISHED,
+                    ext_id,
+                    detail="Reconciled from existing GitHub pull review",
+                )
+                result.summary_comment_id = ext_id
+                result.reconciled_count += 1
+                summary_handled = True
 
             if not has_summary or pending_inline:
                 review_payload: dict[str, Any] = {
@@ -331,62 +351,67 @@ class GitHubPublisher:
                         result.warnings.append(f"Atomic PR review failed: {exc}")
                         return result
                 if fallback_to_individual:
-                    result = PublishResult(warnings=list(result.warnings))
+                    result = PublishResult(
+                        summary_comment_id=result.summary_comment_id if summary_handled else None,
+                        reconciled_count=1 if summary_handled else 0,
+                        warnings=list(result.warnings),
+                    )
             else:
                 return result
 
-        try:
-            if summary_marker in summary_markers:
-                cid = summary_markers[summary_marker]
-                upd = client.update_issue_comment(repo_full_name, cid, summary_body)
-                ext_id = str(upd.get("id") or cid)
-                record_pub(None, CommentScope.PR_SUMMARY, summary_marker, PublishStatus.PUBLISHED, ext_id)
-                result.summary_comment_id = ext_id
-                result.reconciled_count += 1
-            else:
-                created = client.create_issue_comment(repo_full_name, pr_number, summary_body)
-                ext_id = str(created.get("id") or "")
-                record_pub(None, CommentScope.PR_SUMMARY, summary_marker, PublishStatus.PUBLISHED, ext_id)
-                result.summary_comment_id = ext_id
-                result.published_count += 1
-        except httpx.TimeoutException as exc:
-            result.needs_reconciliation_count += 1
-            result.warnings.append(f"Summary comment timeout: {exc}")
-            record_pub(
-                None,
-                CommentScope.PR_SUMMARY,
-                summary_marker,
-                PublishStatus.NEEDS_RECONCILIATION,
-                retry_inc=1,
-                detail=str(exc),
-            )
-        except httpx.HTTPError as exc:
-            result.needs_reconciliation_count += 1
-            result.warnings.append(f"Summary comment network error: {exc}")
-            record_pub(
-                None,
-                CommentScope.PR_SUMMARY,
-                summary_marker,
-                PublishStatus.NEEDS_RECONCILIATION,
-                retry_inc=1,
-                detail=str(exc),
-            )
-        except GitHubAPIError as exc:
-            if exc.retryable:
+        if not summary_handled:
+            try:
+                if summary_marker in summary_markers:
+                    cid = summary_markers[summary_marker]
+                    upd = client.update_issue_comment(repo_full_name, cid, summary_body)
+                    ext_id = str(upd.get("id") or cid)
+                    record_pub(None, CommentScope.PR_SUMMARY, summary_marker, PublishStatus.PUBLISHED, ext_id)
+                    result.summary_comment_id = ext_id
+                    result.reconciled_count += 1
+                else:
+                    created = client.create_issue_comment(repo_full_name, pr_number, summary_body)
+                    ext_id = str(created.get("id") or "")
+                    record_pub(None, CommentScope.PR_SUMMARY, summary_marker, PublishStatus.PUBLISHED, ext_id)
+                    result.summary_comment_id = ext_id
+                    result.published_count += 1
+            except httpx.TimeoutException as exc:
                 result.needs_reconciliation_count += 1
-                status = PublishStatus.NEEDS_RECONCILIATION
-            else:
-                result.failed_count += 1
-                status = PublishStatus.FAILED
-            result.warnings.append(f"Summary comment failed: {exc}")
-            record_pub(
-                None,
-                CommentScope.PR_SUMMARY,
-                summary_marker,
-                status,
-                retry_inc=1 if exc.retryable else 0,
-                detail=str(exc),
-            )
+                result.warnings.append(f"Summary comment timeout: {exc}")
+                record_pub(
+                    None,
+                    CommentScope.PR_SUMMARY,
+                    summary_marker,
+                    PublishStatus.NEEDS_RECONCILIATION,
+                    retry_inc=1,
+                    detail=str(exc),
+                )
+            except httpx.HTTPError as exc:
+                result.needs_reconciliation_count += 1
+                result.warnings.append(f"Summary comment network error: {exc}")
+                record_pub(
+                    None,
+                    CommentScope.PR_SUMMARY,
+                    summary_marker,
+                    PublishStatus.NEEDS_RECONCILIATION,
+                    retry_inc=1,
+                    detail=str(exc),
+                )
+            except GitHubAPIError as exc:
+                if exc.retryable:
+                    result.needs_reconciliation_count += 1
+                    status = PublishStatus.NEEDS_RECONCILIATION
+                else:
+                    result.failed_count += 1
+                    status = PublishStatus.FAILED
+                result.warnings.append(f"Summary comment failed: {exc}")
+                record_pub(
+                    None,
+                    CommentScope.PR_SUMMARY,
+                    summary_marker,
+                    status,
+                    retry_inc=1 if exc.retryable else 0,
+                    detail=str(exc),
+                )
 
         for fnd in sort_findings(report.findings):
             fid = fnd_id_map.get(fnd.issue_fingerprint)
