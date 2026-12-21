@@ -479,7 +479,16 @@ def serve_cmd(
             help="Comma-separated owner/repo allowlist for GitHub reviews and webhooks",
         ),
     ] = None,
+    trusted_proxies: Annotated[
+        str | None,
+        typer.Option(
+            "--trusted-proxies",
+            help="Comma-separated proxy IPs/CIDRs/hosts allowed to supply X-Forwarded-For/X-Real-IP",
+        ),
+    ] = None,
 ) -> None:
+    import os
+
     import uvicorn
 
     from code_review_llm.web import create_app
@@ -489,6 +498,12 @@ def serve_cmd(
     parsed_allowed = (
         [r.strip() for r in allowed_repos.split(",") if r.strip()] if allowed_repos is not None else None
     )
+    raw_proxies = (
+        trusted_proxies
+        if trusted_proxies is not None
+        else os.environ.get("CODE_REVIEW_LLM_TRUSTED_PROXIES", "")
+    )
+    parsed_proxies = [p.strip() for p in raw_proxies.split(",") if p.strip()]
     web_app = create_app(
         db_path=db,
         webhook_secret=webhook_secret,
@@ -496,5 +511,13 @@ def serve_cmd(
         api_token=api_token,
         enable_webhook_worker=webhook_autorun,
         allowed_repos=parsed_allowed,
+        trusted_proxies=parsed_proxies,
     )
-    uvicorn.run(web_app, host=host, port=port, proxy_headers=True, forwarded_allow_ips="*")
+    uvicorn_forwarded_ips: str | list[str] = parsed_proxies if parsed_proxies else "127.0.0.1"
+    uvicorn.run(
+        web_app,
+        host=host,
+        port=port,
+        proxy_headers=bool(parsed_proxies),
+        forwarded_allow_ips=uvicorn_forwarded_ips,
+    )

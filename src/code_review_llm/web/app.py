@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import os
 import re
 import sqlite3
@@ -175,21 +176,85 @@ def _auth_cookie_digest(secret: str) -> str:
     return hmac.new(secret.encode("utf-8"), b"crl-session-v1", hashlib.sha256).hexdigest()
 
 
-def _is_https_request(request: Request) -> bool:
-    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
-    if forwarded_proto:
-        return forwarded_proto == "https"
+def _is_https_request(
+    request: Request,
+    trusted_proxies: tuple[frozenset[str], tuple[_ProxyNetwork, ...], bool] = (frozenset(), (), False),
+) -> bool:
+    peer = request.client.host if request.client else ""
+    exact_hosts, networks, trust_all = trusted_proxies
+    if _is_trusted_proxy(peer, exact_hosts, networks, trust_all):
+        forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        if forwarded_proto:
+            return forwarded_proto == "https"
     return request.url.scheme == "https"
 
 
-def _extract_client_ip(request: Request) -> str:
-    forwarded_for = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    if forwarded_for:
-        return forwarded_for
+_ProxyNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
+def _parse_trusted_proxies(
+    raw: str | list[str] | set[str] | None,
+) -> tuple[frozenset[str], tuple[_ProxyNetwork, ...], bool]:
+    if raw is None:
+        return frozenset(), (), False
+    items = raw.split(",") if isinstance(raw, str) else list(raw)
+    exact: set[str] = set()
+    networks: list[_ProxyNetwork] = []
+    trust_all = False
+    for item in items:
+        tok = item.strip().lower()
+        if not tok:
+            continue
+        if tok == "*":
+            trust_all = True
+            continue
+        try:
+            networks.append(ipaddress.ip_network(tok, strict=False))
+        except ValueError:
+            exact.add(tok)
+    return frozenset(exact), tuple(networks), trust_all
+
+
+def _is_trusted_proxy(
+    host: str,
+    exact_hosts: frozenset[str],
+    networks: tuple[_ProxyNetwork, ...],
+    trust_all: bool,
+) -> bool:
+    if trust_all:
+        return True
+    norm = host.strip().lower()
+    if not norm:
+        return False
+    if norm in exact_hosts:
+        return True
+    try:
+        addr = ipaddress.ip_address(norm)
+    except ValueError:
+        return False
+    return any(addr in net for net in networks)
+
+
+def _extract_client_ip(
+    request: Request,
+    trusted_proxies: tuple[frozenset[str], tuple[_ProxyNetwork, ...], bool] = (frozenset(), (), False),
+) -> str:
+    peer = request.client.host if request.client else "unknown"
+    exact_hosts, networks, trust_all = trusted_proxies
+    if not _is_trusted_proxy(peer, exact_hosts, networks, trust_all):
+        return peer
+    raw_xff = request.headers.get("x-forwarded-for", "")
+    if raw_xff:
+        hops = [h.strip() for h in raw_xff.split(",") if h.strip()]
+        for hop in reversed(hops):
+            if not _is_trusted_proxy(hop, exact_hosts, networks, trust_all):
+                return hop
+        if hops:
+            return hops[0]
     real_ip = request.headers.get("x-real-ip", "").strip()
     if real_ip:
         return real_ip
-    return request.client.host if request.client else "unknown"
+    return peer
 
 
 def create_app(
@@ -202,6 +267,7 @@ def create_app(
     auth_rate_limit: int = 10,
     webhook_rate_limit: int = 60,
     allowed_repos: list[str] | set[str] | None = None,
+    trusted_proxies: str | list[str] | set[str] | None = None,
     github_client_factory: Callable[[], GitHubClient] | None = None,
     provider_factory: Callable[[str], LLMProvider | None] | None = None,
 ) -> FastAPI:
@@ -226,6 +292,12 @@ def create_app(
     else:
         raw_allowed = os.environ.get("CODE_REVIEW_LLM_ALLOWED_REPOS", "")
         effective_allowed_repos = frozenset(r.strip().lower() for r in raw_allowed.split(",") if r.strip())
+    raw_trusted = (
+        trusted_proxies
+        if trusted_proxies is not None
+        else os.environ.get("CODE_REVIEW_LLM_TRUSTED_PROXIES", "")
+    )
+    effective_trusted_proxies = _parse_trusted_proxies(raw_trusted)
 
     if is_memory:
         shared_conn = open_connection(":memory:")
@@ -304,7 +376,7 @@ def create_app(
         limit_val: int | None = None,
     ) -> None:
         limit = max(1, int(review_rate_limit if limit_val is None else limit_val))
-        client_ip = _extract_client_ip(request)
+        client_ip = _extract_client_ip(request, effective_trusted_proxies)
         key = (scope, client_ip)
         now = time.monotonic()
         with rate_lock:
@@ -400,7 +472,7 @@ def create_app(
             value=_auth_cookie_digest(effective_api_token),
             httponly=True,
             samesite="lax",
-            secure=_is_https_request(request),
+            secure=_is_https_request(request, effective_trusted_proxies),
             max_age=_AUTH_COOKIE_MAX_AGE,
         )
         return resp
@@ -421,7 +493,7 @@ def create_app(
                 value=_auth_cookie_digest(effective_api_token),
                 httponly=True,
                 samesite="lax",
-                secure=_is_https_request(request),
+                secure=_is_https_request(request, effective_trusted_proxies),
                 max_age=_AUTH_COOKIE_MAX_AGE,
             )
         return resp

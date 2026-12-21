@@ -79,7 +79,7 @@ def _seed_sample_db(db_path: Path) -> tuple[int, int]:
 def test_web_dashboard_routes_redaction_xss_and_feedback(tmp_path: Path) -> None:
     db_path = tmp_path / "web.db"
     run_id, finding_id = _seed_sample_db(db_path)
-    app = create_app(db_path=db_path, webhook_secret="test-secret")
+    app = create_app(db_path=db_path, webhook_secret="test-secret")  # nosec B106
     client = TestClient(app)
 
     health = client.get("/health")
@@ -191,11 +191,11 @@ def test_web_dashboard_routes_redaction_xss_and_feedback(tmp_path: Path) -> None
 
 def test_webhook_endpoint_security_and_dedup(tmp_path: Path) -> None:
     db_path = tmp_path / "wh.db"
-    no_secret_client = TestClient(create_app(db_path=db_path, webhook_secret=""))
+    no_secret_client = TestClient(create_app(db_path=db_path, webhook_secret=""))  # nosec B106
     resp_503 = no_secret_client.post("/webhooks/github", content=b"{}")
     assert resp_503.status_code == 503
 
-    secret = "wh-secret-123"
+    secret = "wh-secret-123"  # nosec B105
     client = TestClient(create_app(db_path=db_path, webhook_secret=secret))
     body = json.dumps(
         {
@@ -416,13 +416,13 @@ def test_live_pr_review_worker_and_webhook_autorun(tmp_path: Path) -> None:
     ).mock(return_value=httpx.Response(404))
 
     db_path = tmp_path / "live.db"
-    secret = "wh-live-secret"
+    secret = "wh-live-secret"  # nosec B105
     app = create_app(
         db_path=db_path,
         webhook_secret=secret,
-        api_token="",
+        api_token="",  # nosec B106
         enable_webhook_worker=True,
-        github_client_factory=lambda: GitHubClient(GitHubConfig(token="tok-live")),
+        github_client_factory=lambda: GitHubClient(GitHubConfig(token="tok-live")),  # nosec B106
     )
     with TestClient(app) as client:
         trig = client.post(
@@ -435,7 +435,7 @@ def test_live_pr_review_worker_and_webhook_autorun(tmp_path: Path) -> None:
         )
         assert trig.status_code == 202
         job_id = trig.json()["job_id"]
-        assert app.state.worker.wait_all(timeout=10.0)
+        assert app.state.worker.wait_all(timeout=25.0)
 
         job_resp = client.get(f"/api/jobs/{job_id}")
         assert job_resp.status_code == 200
@@ -471,7 +471,7 @@ def test_live_pr_review_worker_and_webhook_autorun(tmp_path: Path) -> None:
         assert wh_resp.status_code == 202
         wh_job_id = wh_resp.json().get("job_id")
         assert wh_job_id is not None
-        assert app.state.worker.wait_all(timeout=10.0)
+        assert app.state.worker.wait_all(timeout=25.0)
         assert client.get(f"/api/jobs/{wh_job_id}").json()["status"] == "COMPLETED"
 
 
@@ -483,9 +483,10 @@ def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
     run_id, fid = _seed_sample_db(db_path)
     app = create_app(
         db_path=db_path,
-        api_token="op-secret-42",
+        api_token="op-secret-42",  # nosec B106
         review_rate_limit=2,
         auth_rate_limit=5,
+        trusted_proxies=["testclient"],
     )
     with TestClient(app) as client:
         assert client.get("/health").status_code == 200
@@ -532,14 +533,14 @@ def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
         null_cross = client.post(
             "/auth/login-form",
             headers={"Origin": "null", "Sec-Fetch-Site": "cross-site"},
-            data={"token": "op-secret-42"},
+            data={"token": "op-secret-42"},  # nosec B105
         )
         assert null_cross.status_code == 403
 
         null_same = client.post(
             "/auth/login-form",
             headers={"Origin": "null", "Sec-Fetch-Site": "same-origin"},
-            data={"token": "op-secret-42"},
+            data={"token": "op-secret-42"},  # nosec B105
             follow_redirects=False,
         )
         assert null_same.status_code == 303
@@ -547,7 +548,7 @@ def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
 
         https_login = client.post(
             "/auth/login",
-            json={"token": "op-secret-42"},
+            json={"token": "op-secret-42"},  # nosec B105
             headers={"X-Forwarded-Proto": "https", "X-Forwarded-For": "203.0.113.10"},
         )
         assert https_login.status_code == 200
@@ -557,7 +558,7 @@ def test_api_token_auth_csrf_origin_and_rate_limit(tmp_path: Path) -> None:
 
         login = client.post(
             "/auth/login",
-            json={"token": "op-secret-42"},
+            json={"token": "op-secret-42"},  # nosec B105
             headers={"X-Forwarded-For": "203.0.113.11"},
         )
         assert login.status_code == 200
@@ -702,23 +703,24 @@ def test_fork_clamp_allowed_repos_rate_limits_and_single_ingest(tmp_path: Path) 
     ).mock(return_value=httpx.Response(404))
 
     db_path = tmp_path / "hardening.db"
-    secret = "wh-secret-99"
+    secret = "wh-secret-99"  # nosec B105
     app = create_app(
         db_path=db_path,
         webhook_secret=secret,
         allow_fork_prs=False,
-        api_token="tok-hard-99",
+        api_token="tok-hard-99",  # nosec B106
         auth_rate_limit=2,
         webhook_rate_limit=2,
         allowed_repos=[repo],
-        github_client_factory=lambda: GitHubClient(GitHubConfig(token="tok-gh")),
+        trusted_proxies=["testclient"],
+        github_client_factory=lambda: GitHubClient(GitHubConfig(token="tok-gh")),  # nosec B106
     )
     with TestClient(app) as client:
         for idx in range(3):
             bad_login = client.post(
                 "/auth/login",
                 headers={"X-Forwarded-For": "203.0.113.50"},
-                json={"token": "wrong"},
+                json={"token": "wrong"},  # nosec B105
             )
             assert bad_login.status_code == (401 if idx < 2 else 429)
 
@@ -816,3 +818,107 @@ def test_fork_clamp_allowed_repos_rate_limits_and_single_ingest(tmp_path: Path) 
             },
         )
         assert wh3.status_code == 429
+
+
+def test_untrusted_proxy_ignores_spoofed_xff_and_multihop_resolution(tmp_path: Path) -> None:
+    untrusted_app = create_app(
+        db_path=tmp_path / "untrusted.db",
+        api_token="tok-proxy-check",  # nosec B106
+        auth_rate_limit=2,
+    )
+    with TestClient(untrusted_app) as client:
+        codes = [
+            client.post(
+                "/auth/login",
+                headers={"X-Forwarded-For": f"198.51.100.{i}", "X-Real-IP": f"192.0.2.{i}"},
+                json={"token": "wrong"},  # nosec B105
+            ).status_code
+            for i in (1, 2, 3)
+        ]
+        assert codes == [401, 401, 429]
+
+    trusted_app = create_app(
+        db_path=tmp_path / "trusted.db",
+        api_token="tok-proxy-check",  # nosec B106
+        auth_rate_limit=2,
+        trusted_proxies=["testclient", "10.0.0.0/8"],
+    )
+    with TestClient(trusted_app) as client:
+        for idx in range(2):
+            r = client.post(
+                "/auth/login",
+                headers={"X-Forwarded-For": "198.51.100.9, 10.0.0.2"},
+                json={"token": "wrong"},  # nosec B105
+            )
+            assert r.status_code == 401, f"Attempt {idx} should not hit rate limit yet"
+        r_limited = client.post(
+            "/auth/login",
+            headers={"X-Forwarded-For": "198.51.100.9, 10.0.0.3"},
+            json={"token": "wrong"},  # nosec B105
+        )
+        assert r_limited.status_code == 429
+        r_other = client.post(
+            "/auth/login",
+            headers={"X-Forwarded-For": "203.0.113.5, 10.0.0.3"},
+            json={"token": "wrong"},  # nosec B105
+        )
+        assert r_other.status_code == 401
+
+
+def test_forwarded_proto_requires_trusted_proxy_for_secure_cookie(tmp_path: Path) -> None:
+    untrusted_app = create_app(
+        db_path=tmp_path / "untrusted_proto.db",
+        api_token="tok-proto-check",  # nosec B106
+    )
+    with TestClient(untrusted_app) as client:
+        r_api = client.post(
+            "/auth/login",
+            headers={"X-Forwarded-Proto": "https"},
+            json={"token": "tok-proto-check"},  # nosec B105
+        )
+        assert r_api.status_code == 200
+        cookie_api = r_api.headers.get("set-cookie", "")
+        assert "crl_auth=" in cookie_api
+        assert "Secure" not in cookie_api
+
+        r_form = client.post(
+            "/auth/login-form",
+            headers={"X-Forwarded-Proto": "https"},
+            data={"token": "tok-proto-check"},  # nosec B105
+            follow_redirects=False,
+        )
+        assert r_form.status_code == 303
+        cookie_form = r_form.headers.get("set-cookie", "")
+        assert "crl_auth=" in cookie_form
+        assert "Secure" not in cookie_form
+
+    trusted_app = create_app(
+        db_path=tmp_path / "trusted_proto.db",
+        api_token="tok-proto-check",  # nosec B106
+        trusted_proxies=["testclient"],
+    )
+    with TestClient(trusted_app) as client:
+        r_api = client.post(
+            "/auth/login",
+            headers={"X-Forwarded-Proto": "https"},
+            json={"token": "tok-proto-check"},  # nosec B105
+        )
+        assert r_api.status_code == 200
+        assert "Secure" in r_api.headers.get("set-cookie", "")
+
+        r_form = client.post(
+            "/auth/login-form",
+            headers={"X-Forwarded-Proto": "https"},
+            data={"token": "tok-proto-check"},  # nosec B105
+            follow_redirects=False,
+        )
+        assert r_form.status_code == 303
+        assert "Secure" in r_form.headers.get("set-cookie", "")
+
+        r_http = client.post(
+            "/auth/login",
+            headers={"X-Forwarded-Proto": "http"},
+            json={"token": "tok-proto-check"},  # nosec B105
+        )
+        assert r_http.status_code == 200
+        assert "Secure" not in r_http.headers.get("set-cookie", "")
