@@ -388,3 +388,77 @@ def test_full_20_table_persistence_constraints_and_retention(tmp_path: Path) -> 
     assert hunk_na["patch_content"] is None and hunk_na["ast_context_snippet"] is None
     assert store.get_run_detail(run_na) is not None
     conn.close()
+
+
+def test_repository_member_and_config_rule_extension_tables(tmp_path: Path) -> None:
+    db_path = tmp_path / "ext_tables.db"
+    conn = open_connection(db_path)
+    init_schema(conn)
+    store = ReviewStore(conn)
+
+    uid = store.ensure_user("eval_user", "Evaluator", account_type="PERSONAL")
+    rid = store.ensure_repo("org/ext-demo", platform="GITHUB")
+    store.grant_role(rid, uid, "REVIEWER")
+    store.grant_role(rid, uid, "REVIEWER")
+    member_rows = conn.execute(
+        "SELECT role_name FROM RepositoryMember WHERE repo_id = ? AND user_id = ?",
+        (rid, uid),
+    ).fetchall()
+    assert [r["role_name"] for r in member_rows] == ["REVIEWER"]
+
+    store.grant_role(rid, uid, "SUPER_ADMIN")
+    assert (
+        conn.execute(
+            "SELECT COUNT(*) AS c FROM RepositoryMember WHERE repo_id = ? AND user_id = ?",
+            (rid, uid),
+        ).fetchone()["c"]
+        == 1
+    )
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute(
+            "INSERT INTO RepositoryMember (repo_id, user_id, role_name, granted_at) "
+            "VALUES (?, ?, 'SUPER_ADMIN', '2026-12-21T00:00:00+00:00')",
+            (rid, uid),
+        )
+
+    rule_id = store.ensure_analysis_rule(
+        tool_source="RUFF",
+        rule_code="S105",
+        rule_name="Hardcoded password",
+        category="SECURITY",
+        default_severity="HIGH",
+    )
+    req = ReviewRequest(repo_full_name="org/ext-demo", execution_mode=ExecutionMode.A_STATIC)
+    cfg_id = store.ensure_review_config(
+        rid,
+        req,
+        prompt_id=None,
+        rule_overrides=[(rule_id, False, "MEDIUM")],
+    )
+    cfg_rule = conn.execute(
+        "SELECT is_enabled, severity_override FROM ConfigRule WHERE config_id = ? AND rule_id = ?",
+        (cfg_id, rule_id),
+    ).fetchone()
+    assert cfg_rule is not None
+    assert int(cfg_rule["is_enabled"]) == 0
+    assert cfg_rule["severity_override"] == "MEDIUM"
+
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute(
+            "INSERT INTO ConfigRule (config_id, rule_id, is_enabled, severity_override) "
+            "VALUES (?, ?, 1, 'CRITICAL')",
+            (cfg_id, rule_id),
+        )
+
+    conn.execute("DELETE FROM UserAccount WHERE user_id = ?", (uid,))
+    assert (
+        conn.execute("SELECT COUNT(*) AS c FROM RepositoryMember WHERE user_id = ?", (uid,)).fetchone()["c"]
+        == 0
+    )
+
+    conn.execute("DELETE FROM ReviewConfig WHERE config_id = ?", (cfg_id,))
+    assert (
+        conn.execute("SELECT COUNT(*) AS c FROM ConfigRule WHERE config_id = ?", (cfg_id,)).fetchone()["c"]
+        == 0
+    )
+    conn.close()

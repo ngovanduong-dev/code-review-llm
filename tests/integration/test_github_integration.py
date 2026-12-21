@@ -122,7 +122,7 @@ def test_github_ingest_pagination_fork_guard_and_missing_patch() -> None:
         return_value=httpx.Response(200, json={"encoding": "base64", "content": _b64(head_py)})
     )
 
-    client = GitHubClient(GitHubConfig(token="tok-test"))
+    client = GitHubClient(GitHubConfig(token="tok-test"))  # nosec B106
     ingest, meta = ingest_github_pr(repo, 12, client=client)
     assert meta.merge_base_sha == mb_sha
     assert ingest.snapshot.input_source == InputSource.GITHUB_PR
@@ -218,7 +218,7 @@ def test_github_ingest_pagination_fork_guard_and_missing_patch() -> None:
 
 
 def test_webhook_hmac_verification_dedup_and_stale_head_update(tmp_path: Path) -> None:
-    secret = "wh-secret-123"
+    secret = "wh-secret-123"  # nosec B105
     conn = open_connection(tmp_path / "wh.db")
     init_schema(conn)
     store = ReviewStore(conn)
@@ -313,7 +313,7 @@ def test_webhook_hmac_verification_dedup_and_stale_head_update(tmp_path: Path) -
 def test_github_publisher_stale_multiline_and_reconciliation(tmp_path: Path) -> None:
     repo = "org/pub"
     head_sha = "b" * 40
-    client = GitHubClient(GitHubConfig(token="tok-pub"))
+    client = GitHubClient(GitHubConfig(token="tok-pub"))  # nosec B106
     publisher = GitHubPublisher()
     now = datetime(2026, 11, 22, 11, 0, tzinfo=UTC)
 
@@ -603,7 +603,7 @@ def test_github_ingest_and_cli_exclude_globs(tmp_path: Path) -> None:
         )
     )
 
-    client = GitHubClient(GitHubConfig(token="tok-excl"))
+    client = GitHubClient(GitHubConfig(token="tok-excl"))  # nosec B106
     pol = ReviewPolicy(exclude_globs=["generated/*", "vendor/*"])
     ingest, _meta = ingest_github_pr(repo, 55, client=client, policy=pol)
     assert kept_route.call_count == 1
@@ -740,7 +740,7 @@ def test_github_ingest_fetches_unchanged_imported_context() -> None:
         params={"ref": head_sha},
     ).mock(return_value=httpx.Response(404))
 
-    client = GitHubClient(GitHubConfig(token="tok-cross"))
+    client = GitHubClient(GitHubConfig(token="tok-cross"))  # nosec B106
     ingest, _meta = ingest_github_pr(repo, 5, client=client)
     assert "billing/rates.py" in ingest.head_contents
 
@@ -778,7 +778,7 @@ def test_render_inline_comment_suggestion_eligibility() -> None:
 def test_github_publisher_atomic_review_and_422_fallback(tmp_path: Path) -> None:
     repo = "org/atomic"
     head_sha = "c" * 40
-    client = GitHubClient(GitHubConfig(token="tok-atomic"))
+    client = GitHubClient(GitHubConfig(token="tok-atomic"))  # nosec B106
     publisher = GitHubPublisher()
     now = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)
 

@@ -2,7 +2,7 @@
 
 ## 1. Experimental Setup
 
-- **Benchmark:** `PyRevBench-120` v1.1 (`manifest_sha256`: `b6c7dd77a406f17f4abed4632f61399c35558d047b4347ad54ca4f032752ee5b`), held-out `TEST_80` split (`80` samples: `40` OSS across `15` permissive-license repositories and `40` controlled; `40` positive / `40` negative; `41` gold defects: `22` semantic, `19` static-detectable).
+- **Benchmark:** `PyRevBench-120` v1.1 (`manifest_sha256`: `b6c7dd77a406f17f4abed4632f61399c35558d047b4347ad54ca4f032752ee5b`), held-out `TEST_80` split (`80` samples: `40` OSS across `14` permissive-license repositories and `40` controlled; `40` positive / `40` negative; `41` gold defects: `22` semantic, `19` static-detectable).
 - **Single-Model Parity:** All LLM-enabled configurations used a single fixed model (`qwen-3.8-27b` on `cerebras`, `temperature=0.1`, `max_llm_calls=6`, `max_input_tokens=12000`, `max_output_tokens=8000`, `rpm_limit=20`, `max_retries=3`).
 - **Evaluation Protocol:** 1-to-1 Hungarian matching (`line_tolerance=3`, `require_category=True`), dual reporting (`End-to-End` counting `FAILED` runs' gold defects as `FN`, and `Completed-Only`), False Alarm Rate (`FAR`) on valid negative samples alongside `FP/PR`, PR-clustered paired bootstrap (`B=2000`, `seed=42`, two-sided Phipson-Smyth p-value), and McNemar's test.
 - **Completion Coverage:**
@@ -91,11 +91,11 @@ Across static-enabled runs, `DifferentialStaticEngine` isolated `295` pre-existi
 
 | Configuration | Repeats | E2E Precision (Mean +/- SD) | E2E Recall (Mean +/- SD) | E2E F1 (Mean +/- SD) | FAR (Mean +/- SD) | FP/PR (Mean +/- SD) | p95 ms (Mean +/- SD) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `B_LLM (--no-verify)` | 3/3 | 0.536 +/- 0.015 | 0.675 +/- 0.014 | 0.597 +/- 0.015 | 0.271 +/- 0.038 | 0.343 +/- 0.015 | 7094.2 +/- 203.2 |
-| `B_LLM` | 3/3 | 0.576 +/- 0.012 | 0.650 +/- 0.037 | 0.610 +/- 0.017 | 0.233 +/- 0.023 | 0.275 +/- 0.025 | 10075.1 +/- 378.4 |
-| `C_CONCAT` | 3/3 | 0.446 +/- 0.014 | 0.902 +/- 0.000 | 0.597 +/- 0.013 | 0.250 +/- 0.050 | 0.580 +/- 0.036 | 9362.5 +/- 745.4 |
-| `D_HYBRID (--no-verify)` | 3/3 | 0.577 +/- 0.026 | 0.919 +/- 0.014 | 0.709 +/- 0.020 | 0.250 +/- 0.050 | 0.354 +/- 0.052 | 9644.6 +/- 234.6 |
-| `D_HYBRID` | 3/3 | 0.612 +/- 0.017 | 0.846 +/- 0.014 | 0.710 +/- 0.011 | 0.208 +/- 0.038 | 0.275 +/- 0.033 | 12217.3 +/- 601.1 |
+| `B_LLM (--no-verify)` | 3/3 | 0.536 +/- 0.015 | 0.675 +/- 0.014 | 0.597 +/- 0.015 | 0.271 +/- 0.038 | 0.348 +/- 0.013 | 7246.9 +/- 349.8 |
+| `B_LLM` | 3/3 | 0.576 +/- 0.012 | 0.650 +/- 0.037 | 0.610 +/- 0.017 | 0.233 +/- 0.023 | 0.285 +/- 0.026 | 8987.9 +/- 804.4 |
+| `C_CONCAT` | 3/3 | 0.446 +/- 0.014 | 0.902 +/- 0.000 | 0.597 +/- 0.013 | 0.250 +/- 0.050 | 0.575 +/- 0.033 | 9609.0 +/- 555.2 |
+| `D_HYBRID (--no-verify)` | 3/3 | 0.577 +/- 0.026 | 0.919 +/- 0.014 | 0.709 +/- 0.020 | 0.250 +/- 0.050 | 0.346 +/- 0.038 | 9816.2 +/- 204.5 |
+| `D_HYBRID` | 3/3 | 0.612 +/- 0.017 | 0.846 +/- 0.014 | 0.710 +/- 0.011 | 0.208 +/- 0.038 | 0.275 +/- 0.022 | 12135.0 +/- 764.9 |
 
 ## 8. Paired Statistical Inference (PR-Clustered Bootstrap & McNemar)
 

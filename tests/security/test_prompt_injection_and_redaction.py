@@ -347,3 +347,18 @@ def test_redact_text_redacts_google_ai_studio_aq_token() -> None:
     cleaned = redact_text(f"header GEMINI_API_KEY={fake_aq} done")
     assert fake_aq not in cleaned
     assert "[REDACTED]" in cleaned
+
+
+def test_redact_text_redacts_gitlab_pat_and_jwt_tokens() -> None:
+    fake_glpat = "glpat-AbCdEf0123456789_-XyZ"
+    fake_jwt = (
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
+        ".eyJzdWIiOiIxMjM0NTY3ODkwIiwicm9sZSI6ImFkbWluIn0"
+        ".dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk_"
+    )
+    benign = "app.module.helper_name and short.abc.def"
+    cleaned = redact_text(f"gl={fake_glpat} jwt={fake_jwt} ok={benign}")
+    assert fake_glpat not in cleaned
+    assert fake_jwt not in cleaned
+    assert benign in cleaned
+    assert cleaned.count("[REDACTED]") == 2

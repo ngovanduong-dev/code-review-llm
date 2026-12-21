@@ -22,7 +22,11 @@ _KNOWN_TOKEN_RE = re.compile(
     r"|xox[baprs]-[A-Za-z0-9-]{10,}"
     r"|sk-(?:or-v1-|proj-)?[A-Za-z0-9_-]{16,}"
     r"|AQ\.[0-9A-Za-z_-]{20,}"
+    r"|glpat-[A-Za-z0-9_-]{20,}"
     r")\b"
+)
+_JWT_RE = re.compile(
+    r"(?<![A-Za-z0-9_.-])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}(?![A-Za-z0-9_.-])"
 )
 _AUTH_HEADER_RE = re.compile(
     r"(Authorization\s*:\s*(?:Bearer|Basic|Token)\s+)(?!\[REDACTED\])([^\s\"'`<>]+)",
@@ -43,6 +47,7 @@ def redact_text(text: str) -> str:
         return text
     cleaned = _PEM_RE.sub("[REDACTED_PRIVATE_KEY]", text)
     cleaned = _KNOWN_TOKEN_RE.sub("[REDACTED]", cleaned)
+    cleaned = _JWT_RE.sub("[REDACTED]", cleaned)
     cleaned = _AUTH_HEADER_RE.sub(r"\1[REDACTED]", cleaned)
     cleaned = _BEARER_RE.sub(r"\1[REDACTED]", cleaned)
     return _ASSIGN_SECRET_RE.sub(r"\1[REDACTED]\3", cleaned)

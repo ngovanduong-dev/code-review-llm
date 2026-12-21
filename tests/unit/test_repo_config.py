@@ -87,7 +87,7 @@ def test_load_local_repo_config_and_apply_security_clamp(tmp_path: Path) -> None
 @respx.mock
 def test_load_github_repo_config_handles_missing_and_valid() -> None:
     repo = "org/cfg"
-    client = GitHubClient(GitHubConfig(token="tok"))
+    client = GitHubClient(GitHubConfig(token="tok"))  # nosec B106
     respx.get(
         f"https://api.github.com/repos/{repo}/contents/.code-review-llm.yaml",
         params={"ref": "base1"},
