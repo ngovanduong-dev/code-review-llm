@@ -863,3 +863,62 @@ def test_untrusted_proxy_ignores_spoofed_xff_and_multihop_resolution(tmp_path: P
             json={"token": "wrong"},  # nosec B105
         )
         assert r_other.status_code == 401
+
+
+def test_forwarded_proto_requires_trusted_proxy_for_secure_cookie(tmp_path: Path) -> None:
+    untrusted_app = create_app(
+        db_path=tmp_path / "untrusted_proto.db",
+        api_token="tok-proto-check",  # nosec B106
+    )
+    with TestClient(untrusted_app) as client:
+        r_api = client.post(
+            "/auth/login",
+            headers={"X-Forwarded-Proto": "https"},
+            json={"token": "tok-proto-check"},  # nosec B105
+        )
+        assert r_api.status_code == 200
+        cookie_api = r_api.headers.get("set-cookie", "")
+        assert "crl_auth=" in cookie_api
+        assert "Secure" not in cookie_api
+
+        r_form = client.post(
+            "/auth/login-form",
+            headers={"X-Forwarded-Proto": "https"},
+            data={"token": "tok-proto-check"},  # nosec B105
+            follow_redirects=False,
+        )
+        assert r_form.status_code == 303
+        cookie_form = r_form.headers.get("set-cookie", "")
+        assert "crl_auth=" in cookie_form
+        assert "Secure" not in cookie_form
+
+    trusted_app = create_app(
+        db_path=tmp_path / "trusted_proto.db",
+        api_token="tok-proto-check",  # nosec B106
+        trusted_proxies=["testclient"],
+    )
+    with TestClient(trusted_app) as client:
+        r_api = client.post(
+            "/auth/login",
+            headers={"X-Forwarded-Proto": "https"},
+            json={"token": "tok-proto-check"},  # nosec B105
+        )
+        assert r_api.status_code == 200
+        assert "Secure" in r_api.headers.get("set-cookie", "")
+
+        r_form = client.post(
+            "/auth/login-form",
+            headers={"X-Forwarded-Proto": "https"},
+            data={"token": "tok-proto-check"},  # nosec B105
+            follow_redirects=False,
+        )
+        assert r_form.status_code == 303
+        assert "Secure" in r_form.headers.get("set-cookie", "")
+
+        r_http = client.post(
+            "/auth/login",
+            headers={"X-Forwarded-Proto": "http"},
+            json={"token": "tok-proto-check"},  # nosec B105
+        )
+        assert r_http.status_code == 200
+        assert "Secure" not in r_http.headers.get("set-cookie", "")

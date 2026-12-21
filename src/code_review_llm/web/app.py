@@ -176,10 +176,16 @@ def _auth_cookie_digest(secret: str) -> str:
     return hmac.new(secret.encode("utf-8"), b"crl-session-v1", hashlib.sha256).hexdigest()
 
 
-def _is_https_request(request: Request) -> bool:
-    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
-    if forwarded_proto:
-        return forwarded_proto == "https"
+def _is_https_request(
+    request: Request,
+    trusted_proxies: tuple[frozenset[str], tuple[_ProxyNetwork, ...], bool] = (frozenset(), (), False),
+) -> bool:
+    peer = request.client.host if request.client else ""
+    exact_hosts, networks, trust_all = trusted_proxies
+    if _is_trusted_proxy(peer, exact_hosts, networks, trust_all):
+        forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        if forwarded_proto:
+            return forwarded_proto == "https"
     return request.url.scheme == "https"
 
 
@@ -466,7 +472,7 @@ def create_app(
             value=_auth_cookie_digest(effective_api_token),
             httponly=True,
             samesite="lax",
-            secure=_is_https_request(request),
+            secure=_is_https_request(request, effective_trusted_proxies),
             max_age=_AUTH_COOKIE_MAX_AGE,
         )
         return resp
@@ -487,7 +493,7 @@ def create_app(
                 value=_auth_cookie_digest(effective_api_token),
                 httponly=True,
                 samesite="lax",
-                secure=_is_https_request(request),
+                secure=_is_https_request(request, effective_trusted_proxies),
                 max_age=_AUTH_COOKIE_MAX_AGE,
             )
         return resp
