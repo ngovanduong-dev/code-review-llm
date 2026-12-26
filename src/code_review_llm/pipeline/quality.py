@@ -95,11 +95,8 @@ def assess_quality(
                 rationale += " Scope incomplete."
         elif not has_supported_changes and not has_missing_patch:
             status = AssessmentStatus.NOT_APPLICABLE
-            dim_scope_complete = not has_missing_patch
-            if has_missing_patch:
-                rationale = "Supported file patch content is missing from the snapshot."
-            else:
-                rationale = "No supported Python source changes in snapshot."
+            dim_scope_complete = True
+            rationale = "No supported Python source changes in snapshot."
         elif not dim_scope_complete:
             status = AssessmentStatus.INSUFFICIENT_INFO
             reasons: list[str] = []

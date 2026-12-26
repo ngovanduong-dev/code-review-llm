@@ -267,10 +267,13 @@ def purge_cmd(
     days_offset: Annotated[int, typer.Option("--days-offset", help="Advance clock by N days")] = 0,
 ) -> None:
     conn = open_connection(db)
+    allowed_root = Path(db).resolve().parent
     try:
         init_schema(conn)
         now = datetime.now(UTC) + timedelta(days=days_offset)
-        counts = ReviewStore(conn).purge_expired_artifacts(now, _delete_local_artifact)
+        counts = ReviewStore(conn).purge_expired_artifacts(
+            now, lambda uri: _delete_local_artifact(uri, allowed_root=allowed_root)
+        )
     finally:
         conn.close()
     typer.echo(json.dumps(counts, indent=2))

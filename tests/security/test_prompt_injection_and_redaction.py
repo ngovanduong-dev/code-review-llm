@@ -362,3 +362,45 @@ def test_redact_text_redacts_gitlab_pat_and_jwt_tokens() -> None:
     assert fake_jwt not in cleaned
     assert benign in cleaned
     assert cleaned.count("[REDACTED]") == 2
+
+    from code_review_llm.reporters.redactor import redact_report, redact_run_detail_dict
+
+    cand_with_secret = FindingCandidate(
+        file_path="a.py",
+        source_type=SourceType.LLM,
+        diff_side=DiffSide.RIGHT,
+        start_line=1,
+        end_line=1,
+        category=Category.SECURITY,
+        severity=Severity.HIGH,
+        title="Leak",
+        raw_message="msg",
+        code_evidence="x = 1",
+        filter_reason=f"dropped due to {fake_glpat}",
+        invocation_attempt=1,
+    )
+    snap = CodeSnapshot(
+        repo_full_name="org/sec",
+        input_source=InputSource.LOCAL_CLI,
+        base_commit_sha="0" * 40,
+        head_commit_sha="1" * 40,
+        merge_base_sha="0" * 40,
+        diff_hash="2" * 64,
+        total_files=1,
+        total_additions=1,
+        total_deletions=0,
+    )
+    rep = ReviewReport(
+        idempotency_key="cand-red-idem",
+        snapshot=snap,
+        execution_mode=ExecutionMode.B_LLM,
+        context_policy=ContextPolicy.DIFF_ONLY,
+        run_status=RunStatus.COMPLETED,
+        is_full_coverage=True,
+        candidates=[cand_with_secret],
+        created_at=datetime(2026, 12, 26, 10, 0, tzinfo=UTC),
+    )
+    red_rep = redact_report(rep)
+    assert fake_glpat not in (red_rep.candidates[0].filter_reason or "")
+    red_detail = redact_run_detail_dict({"candidates": [{"raw_message": "ok", "filter_reason": fake_jwt}]})
+    assert fake_jwt not in red_detail["candidates"][0]["filter_reason"]

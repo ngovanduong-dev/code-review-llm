@@ -242,7 +242,7 @@ body {
 }
 
 .btn-sm {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   font-size: 13px;
 }
@@ -518,7 +518,7 @@ body {
 .run-link {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   color: var(--accent-primary);
   font-weight: 700;
   text-decoration: none;

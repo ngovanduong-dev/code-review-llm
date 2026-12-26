@@ -113,6 +113,19 @@ All LLM-enabled experiments were evaluated under single-model parity (`qwen-3.8-
 | `D_HYBRID (--no-verify)` | 3/3 | 0.577 +/- 0.026 | 0.919 +/- 0.014 | 0.709 +/- 0.020 | 0.250 +/- 0.050 |
 | `D_HYBRID` | 3/3 | 0.612 +/- 0.017 | 0.846 +/- 0.014 | 0.710 +/- 0.011 | 0.208 +/- 0.038 |
 
+### Cross-Model Verification (`TEST_OSS_40`)
+
+To verify that the hybrid architecture transfers beyond the primary reasoning model (`qwen-3.8-27b`), `B_LLM` and `D_HYBRID` (`DIFF_AST_INTENT`, `verify_enabled=True`) were evaluated on the 40 open-source PRs of `TEST_80` (`17` gold defects) using `gemini-3.5-flash-lite` (default `$0` runtime model):
+
+| Model & Mode | OK/Part/Fail | E2E P | E2E R | E2E F1 | FAR | FP/PR | Actual Tok (In/Out) | p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `qwen-3.8-27b` · `B_LLM` | 33/0/7 | 0.615 | 0.471 | 0.533 | 0.143 | 0.152 | 111257 / 197207 | 11197.2 |
+| `qwen-3.8-27b` · `D_HYBRID` | 34/6/0 | 0.667 | 0.706 | 0.686 | 0.125 | 0.150 | 120091 / 215792 | 13410.1 |
+| `gemini-3.5-flash-lite` · `B_LLM` | 40/0/0 | 0.667 | 0.118 | 0.200 | 0.000 | 0.025 | 71794 / 2661 | 5833.4 |
+| `gemini-3.5-flash-lite` · `D_HYBRID` | 40/0/0 | 0.778 | 0.412 | 0.538 | 0.000 | 0.050 | 81846 / 3457 | 10656.1 |
+
+`D_HYBRID` significantly outperformed `B_LLM` on both models (Gemini `ΔF1=+0.338`, `p=0.0070`; Qwen `ΔF1=+0.152`, `p=0.0420`). Full details are in [docs/experiments/cross_model_gemini.md](docs/experiments/cross_model_gemini.md) and [docs/experiments/cross_model_gemini.json](docs/experiments/cross_model_gemini.json).
+
 Full statistical breakdowns, PR-clustered bootstrap CIs, McNemar tests, candidate funnel metrics, and qualitative case studies are available in [docs/experiments/results_report.md](docs/experiments/results_report.md) and [docs/experiments/summary.json](docs/experiments/summary.json).
 
 - [Mode and Verification Ablation Chart](docs/experiments/ablation_modes_f1.png)
@@ -148,6 +161,6 @@ uv run python -m evaluation.runner datasets/pyrevbench_120 ./eval_checkpoints.db
 ## Limitations and Threats to Validity
 
 - **Python Scope and Token Ceiling:** Static differential analysis and AST grounding target Python (`.py`/`.pyi`) changes only. Reasoning models (`qwen-3.8-27b`) share `max_output_tokens=8000` across internal reasoning and JSON output, producing `7/80` `PARTIAL` runs in `D_HYBRID` and `9/80` `FAILED` runs in `B_LLM` during primary pass `repeat_idx=1`.
-- **Single-Model Parity:** Experiments measure one fixed free-tier model (`qwen-3.8-27b`) at `temperature=0.1` to isolate pipeline effects without confounding provider switches; absolute recall/precision may shift on other model families.
+- **Single-Model Primary Parity + Cross-Model Subset:** The full `TEST_80` ablation suite locks one fixed model (`qwen-3.8-27b`) at `temperature=0.1` to isolate pipeline effects without confounding provider switches; a complementary cross-model check on `TEST_OSS_40` (`gemini-3.5-flash-lite`) confirms the same hybrid gain (`ΔF1=+0.338`, `p=0.0070`) with zero schema errors and lower recall due to shorter non-thinking output.
 - **Category Strictness and Verification Recall Trade-off:** Under strict `require_category=True` matching, valid findings localized to exact lines with an adjacent category label (`MAINTAINABILITY` vs `FUNCTIONAL`) count as `FP+FN`. `SelectiveVerificationFilter` lowers `FAR` (`0.250` -> `0.200`) by dropping low-impact style warnings, occasionally suppressing valid maintainability candidates.
 - **Benchmark Scale:** `PyRevBench-120` covers `80` held-out test PRs (`40` OSS from `14` repositories, `40` controlled); statistical power is sufficient to establish significant `D_HYBRID` gains over `B_LLM` (`p=0.0090`) and `C_CONCAT` (`p=0.0020`), while smaller differences between context policies remain within 95% bootstrap intervals.
