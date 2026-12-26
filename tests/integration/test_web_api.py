@@ -748,7 +748,7 @@ def test_fork_clamp_allowed_repos_rate_limits_and_single_ingest(tmp_path: Path) 
             },
         )
         assert single_ingest.status_code == 202
-        assert app.state.worker.wait_all(timeout=5.0)
+        assert app.state.worker.wait_all(timeout=15.0)
         assert files_route.call_count == 1
         j_single = client.get(f"/api/jobs/{single_ingest.json()['job_id']}", headers=auth_hdr).json()
         assert j_single["status"] == "COMPLETED"

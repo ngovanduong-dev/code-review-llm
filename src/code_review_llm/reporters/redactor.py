@@ -72,6 +72,7 @@ def _redact_candidate(cand: FindingCandidate) -> FindingCandidate:
             "title": redact_text(cand.title),
             "raw_message": redact_text(cand.raw_message),
             "code_evidence": redact_text(cand.code_evidence),
+            "filter_reason": redact_text(cand.filter_reason) if cand.filter_reason is not None else None,
             "suggested_fix": redact_text(cand.suggested_fix) if cand.suggested_fix is not None else None,
         }
     )
@@ -147,6 +148,8 @@ def redact_run_detail_dict(detail: dict[str, Any]) -> dict[str, Any]:
         cc = dict(c)
         if cc.get("raw_message") is not None:
             cc["raw_message"] = redact_text(str(cc["raw_message"]))
+        if cc.get("filter_reason") is not None:
+            cc["filter_reason"] = redact_text(str(cc["filter_reason"]))
         clean_candidates.append(cc)
     out["candidates"] = clean_candidates
     return out

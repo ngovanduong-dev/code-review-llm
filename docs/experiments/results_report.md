@@ -18,15 +18,15 @@
 | `A_STATIC` | End-to-End | 80 | 80/0/0 | 1.000 | 0.463 | 0.633 | [0.471, 0.765] | 0.587 | 0.000 | 0.000 | 0/0 | 1979.2 | 2423.8 |
 | `A_STATIC` | Completed-Only | 80 | 80/0/0 | 1.000 | 0.463 | 0.633 | - | 0.587 | 0.000 | 0.000 | 0/0 | 1979.2 | 2423.8 |
 | `B_LLM (--no-verify)` | End-to-End | 80 | 71/0/9 | 0.538 | 0.683 | 0.602 | [0.483, 0.711] | 0.494 | 0.257 | 0.338 | 137814/235984 | 2229.6 | 6863.6 |
-| `B_LLM (--no-verify)` | Completed-Only | 71 | 71/0/0 | 0.538 | 0.778 | 0.636 | - | 0.520 | 0.257 | 0.338 | 124455/180614 | 2120.7 | 5067.6 |
+| `B_LLM (--no-verify)` | Completed-Only | 71 | 71/0/0 | 0.538 | 0.778 | 0.636 | - | 0.517 | 0.257 | 0.338 | 110600/170663 | 2035.0 | 6200.9 |
 | `B_LLM` | End-to-End | 80 | 71/0/9 | 0.583 | 0.683 | 0.629 | [0.506, 0.739] | 0.505 | 0.229 | 0.282 | 188052/308549 | 3520.6 | 9650.3 |
-| `B_LLM` | Completed-Only | 71 | 71/0/0 | 0.583 | 0.778 | 0.667 | - | 0.533 | 0.229 | 0.282 | 174693/253179 | 3411.5 | 8703.2 |
+| `B_LLM` | Completed-Only | 71 | 71/0/0 | 0.583 | 0.778 | 0.667 | - | 0.532 | 0.229 | 0.282 | 160838/243228 | 3194.6 | 9549.2 |
 | `C_CONCAT` | End-to-End | 80 | 74/6/0 | 0.430 | 0.902 | 0.583 | [0.504, 0.661] | 0.472 | 0.250 | 0.613 | 137814/237266 | 4987.0 | 9182.0 |
-| `C_CONCAT` | Completed-Only | 74 | 74/0/0 | 0.424 | 0.923 | 0.581 | - | 0.466 | 0.278 | 0.622 | 127804/194013 | 4767.4 | 8262.1 |
+| `C_CONCAT` | Completed-Only | 74 | 74/0/0 | 0.424 | 0.923 | 0.581 | - | 0.467 | 0.278 | 0.662 | 122098/189266 | 4739.2 | 8879.0 |
 | `D_HYBRID (--no-verify)` | End-to-End | 80 | 73/7/0 | 0.578 | 0.902 | 0.705 | [0.604, 0.795] | 0.582 | 0.250 | 0.338 | 138849/241836 | 4780.2 | 9684.5 |
-| `D_HYBRID (--no-verify)` | Completed-Only | 73 | 73/0/0 | 0.565 | 0.921 | 0.700 | - | 0.576 | 0.278 | 0.370 | 126179/192578 | 4584.1 | 7621.7 |
+| `D_HYBRID (--no-verify)` | Completed-Only | 73 | 73/0/0 | 0.565 | 0.921 | 0.700 | - | 0.572 | 0.278 | 0.370 | 118602/185836 | 4543.4 | 8962.8 |
 | `D_HYBRID` | End-to-End | 80 | 73/7/0 | 0.618 | 0.829 | 0.708 | [0.611, 0.797] | 0.574 | 0.200 | 0.263 | 201602/338577 | 5952.4 | 12312.5 |
-| `D_HYBRID` | Completed-Only | 73 | 73/0/0 | 0.604 | 0.842 | 0.703 | - | 0.566 | 0.222 | 0.288 | 188932/289319 | 5624.5 | 10945.5 |
+| `D_HYBRID` | Completed-Only | 73 | 73/0/0 | 0.604 | 0.842 | 0.703 | - | 0.559 | 0.222 | 0.288 | 181355/282577 | 5632.7 | 12372.2 |
 
 ![Mode and Verification Ablation](ablation_modes_f1.png)
 
@@ -105,11 +105,11 @@ Across static-enabled runs, `DifferentialStaticEngine` isolated `295` pre-existi
 | --- | ---: | --- | ---: | ---: | ---: | ---: | --- |
 | `D_HYBRID` vs `A_STATIC` | +0.075 | [-0.091, +0.264] | 0.3988 | 0.8597 | -0.025 | 0.882 | 15 / 17 |
 | `D_HYBRID` vs `B_LLM` | +0.079 | [+0.017, +0.156] | 0.0090 | 0.0391 | +0.088 | 8.000 | 8 / 1 |
-| `D_HYBRID` vs `C_CONCAT` | +0.126 | [+0.053, +0.199] | 0.0020 | 0.0574 | +0.100 | 3.667 | 11 / 3 |
+| `D_HYBRID` vs `C_CONCAT` | +0.126 | [+0.052, +0.199] | 0.0020 | 0.0574 | +0.100 | 3.667 | 11 / 3 |
 | `D_HYBRID` vs `D_HYBRID (--no-verify)` | +0.004 | [-0.046, +0.051] | 0.8436 | 1.0000 | +0.013 | 1.500 | 3 / 2 |
 | `B_LLM` vs `B_LLM (--no-verify)` | +0.027 | [+0.006, +0.056] | 0.0390 | 0.5000 | +0.025 | N/A | 2 / 0 |
 | `D_HYBRID (DIFF_AST_INTENT)` vs `D_HYBRID (DIFF_ONLY)` | +0.002 | [-0.107, +0.106] | 0.9815 | 1.0000 | +0.013 | 1.100 | 11 / 10 |
-| `D_HYBRID (DIFF_AST_INTENT)` vs `D_HYBRID (DIFF_AST)` | -0.034 | [-0.114, +0.039] | 0.3798 | 0.5811 | -0.038 | 0.625 | 5 / 8 |
+| `D_HYBRID (DIFF_AST_INTENT)` vs `D_HYBRID (DIFF_AST)` | -0.034 | [-0.115, +0.039] | 0.3798 | 0.5811 | -0.038 | 0.625 | 5 / 8 |
 | `D_HYBRID (DIFF_AST)` vs `D_HYBRID (DIFF_ONLY)` | +0.036 | [-0.067, +0.142] | 0.5017 | 0.4545 | +0.050 | 1.667 | 10 / 6 |
 
 ### 8.2 Pooled 3-Repeat PR-Clustered Comparison (`240` Observations across `80` PR Clusters)
@@ -135,7 +135,7 @@ Across static-enabled runs, `DifferentialStaticEngine` isolated `295` pre-existi
 2. **`ctrl_031` (`ctrl/clean-19`, clean negative PR, `core/med1.py:4`) — False Positive Suppressed by `SelectiveVerificationFilter`:**
    - Without verification (`--no-verify`), `D_HYBRID` raised an unactionable maintainability warning (*"Repeated near-identical step helpers"*, `FP=1`). With `SelectiveVerificationFilter` enabled, `py_verify_v1` dropped it (`DROPPED_UNGROUNDED`), restoring `TP=0, FP=0, FN=0`.
 3. **`oss_045` (`pytest-dev/pytest`, `_pytest/logging.py:127, 337, 354`) — Grounding Gate Defense + Verifier Recall Trade-off:**
-   - `DeterministicGroundingGate` rejected a hallucinated LLM finding at line `127` (`code_evidence_mismatch`) before verification. `D_HYBRID` also caught the real semantic defect at line `354` (*"Undefined name `capture_log` in ValueError message"*, `FixVerificationStatus.VERIFIED`). However, `SelectiveVerificationFilter` dropped both the Ruff `[SIM117]` and LLM findings at line `337` as pure readability suggestions lacking a runtime failure trigger, explaining why verification trims `FAR` (`0.250` -> `0.200`) at a small recall cost (`0.902` -> `0.829`).
+   - `DeterministicGroundingGate` rejected a hallucinated LLM finding at line `127` (`code_evidence_mismatch`) before verification. `D_HYBRID` also caught the real static-detectable `F821` defect at line `354` (*"Undefined name `capture_log` in ValueError message"*, `FixVerificationStatus.VERIFIED`). However, `SelectiveVerificationFilter` dropped both the Ruff `[SIM117]` and LLM findings at line `337` as pure readability suggestions lacking a runtime failure trigger, explaining why verification trims `FAR` (`0.250` -> `0.200`) at a small recall cost (`0.902` -> `0.829`).
 4. **`oss_049` (`pytest-dev/pytest`, `unchecked_index_error`, `src/_pytest/nodes.py:546`) — Strict Category Mismatch:**
    - `D_HYBRID` localized line `546` accurately (*"Unguarded access to exc.args[0] may raise IndexError"*), but tagged the category `MAINTAINABILITY` rather than gold `FUNCTIONAL`, yielding `FP=1, FN=1` under strict `require_category=True` evaluation.
 5. **`oss_059` (`urllib3/urllib3`, `lru_key_replacement`, `src/urllib3/_collections.py:95`) — Token Ceiling `PARTIAL` Run:**
